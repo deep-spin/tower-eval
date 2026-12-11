@@ -13,33 +13,40 @@ maintainers = [
 readme = "README.md"
 
 [tool.poetry.dependencies]
-python = ">=3.9.0,<3.13"
-sacrebleu = {extras = ["ko", "ja"], version = "^2.3.1"}
-mecab-ko = "^1.0.0"
-errant = ">=2.3.3"
-unbabel-comet = {git = "https://github.com/Unbabel/COMET.git", branch = "master"}
-loguru = "^0.7"
-tenacity = "^8.2"
-jinja2 = "^3.1"
-jupyter = "^1.0.0"
-seaborn = "^0.13.0"
-spacy = "^3.7.2"
-nltk = "^3.8.1"
+python = ">=3.11,<3.14"
+sacrebleu = {extras = ["ko", "ja"], version = "^2.6.0"}
+mecab-ko = "^1.0.3"
+errant = "^3.0.2"
+unbabel-comet = {git = "https://github.com/Unbabel/COMET.git", tag = "v2.3.0"}
+loguru = "^0.8.0"
+tenacity = ">=8.2.3,<10"
+jinja2 = "^3.1.6"
+spacy = "^3.8.21"
+nltk = "^3.10.4"
 mosestokenizer = "^1.2.1"
-sentence-transformers = "^2.2.2"
-faiss-cpu = "^1.7.4"
-bleurt-pytorch = {git = "https://github.com/lucadiliello/bleurt-pytorch.git"}
-google-cloud-aiplatform = "^1.40.0"
-metricx = {git = "https://github.com/ricardorei/metricx.git"}
-vllm = "^0.6.4"
-anthropic = "^0.40.0"
-cohere = "^5.13.3"
-deepl = "^1.21.1"
-litellm = "^1.73.0"
-
-[tool.poetry.dev-dependencies]
-mock = ">=3.0.5,<4.0.0"
-coverage = ">=5.5.0,<6.0.0"
+sentence-transformers = "^6.3.0"
+faiss-cpu = "^1.16.1"
+bleurt-pytorch = {git = "https://github.com/lucadiliello/bleurt-pytorch.git", rev = "279ca1bb4106bde5a89f0f82723197e23d8446cb"}
+google-cloud-aiplatform = "^2.12.0"
+vllm = "~0.33.0"  # 0.34+ requires huggingface-hub>=2, which COMET 2.3.0 caps at <2.0
+anthropic = "^2.20.0"
+cohere = "^7.3.2"
+deepl = "^2.1.0"
+litellm = "^1.113.2"
+datasets = "^5.2.0"
+torch = ">=2.14.0"
+transformers = ">=5.20.2"
+huggingface-hub = ">=1.33.0"
+numpy = "^2.3.5"
+pandas = "^3.1.2"
+scipy = "^1.17.1"
+scikit-learn = "^1.9.1"
+sentencepiece = "^0.2.3"
+openai = "^3.67.0"
+jsonargparse = "^4.54.0"
+lxml = "^6.2.1"
+pyyaml = "^6.0.4"
+tqdm = "^4.70.1"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

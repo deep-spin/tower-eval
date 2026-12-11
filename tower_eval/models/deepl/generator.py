@@ -48,7 +48,7 @@ class DeepL(Generator):
         self.retry_max_interval = kwargs.get("retry_max_interval", retry_max_interval)
         self.retry_min_interval = kwargs.get("retry_min_interval", retry_min_interval)
         self.retry_multiplier = kwargs.get("retry_multiplier", retry_multiplier)
-        self.client = deepl.Translator(api_key)
+        self.client = deepl.DeepLClient(api_key)
         
         self.src_lang_map = {
             "es-latam": "es",

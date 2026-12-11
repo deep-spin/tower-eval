@@ -2,7 +2,6 @@ tllm-env
 tower-eval-env
 __pycache__
 .vscode
-wandb
 TowerEval-Data-v0.1*
 tower-eval-env*
 local_configs*

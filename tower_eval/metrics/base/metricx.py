@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import torch
 from datasets import Dataset
-from metricx23 import models
+from tower_eval.metrics.base import mt5_regression as models
 from transformers import AutoTokenizer
 
 from tower_eval.metrics.base.metrics_handler import Metric
