@@ -40,7 +40,7 @@ poetry install
 First, download the test data from our huggingface repository, [TowerEval-Data](https://huggingface.co/datasets/Unbabel/TowerEval-Data-v0.1):
 
 ```sh
-huggingface-cli download Unbabel/TowerEval-Data-v0.1 --repo-type dataset --local-dir TowerEval-Data-v0.1
+hf download Unbabel/TowerEval-Data-v0.1 --repo-type dataset --local-dir TowerEval-Data-v0.1
 tar -xzf TowerEval-Data-v0.1/data.tar.gz -C TowerEval-Data-v0.1/
 ```
 
@@ -78,7 +78,7 @@ More details on general usage in the next section.
 Run:
 
 ```sh
-huggingface-cli download Unbabel/TowerEval-Data-v0.1 --repo-type dataset --local-dir TowerEval-Data-v0.1
+hf download Unbabel/TowerEval-Data-v0.1 --repo-type dataset --local-dir TowerEval-Data-v0.1
 tar -xzf TowerEval-Data-v0.1/data.tar.gz -C TowerEval-Data-v0.1/
 ```
 
