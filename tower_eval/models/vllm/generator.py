@@ -54,6 +54,7 @@ class VLLM(Generator):
             gpu_memory_utilization=gpu_memory_utilization,
             **vllm_engine_args,
         )
+        self.tokenizer = self.model.get_tokenizer()
 
     def _generate(self, input_line: str) -> str:
         pass
@@ -65,14 +66,16 @@ class VLLM(Generator):
         generations = [output.outputs[0].text for output in model_output]
         return generations
 
+    def has_chat_template(self) -> bool:
+        return getattr(self.tokenizer, "chat_template", None) is not None
+
     def apply_chat_template(self, input_line: str) -> str:
-        tokenizer = self.model.get_tokenizer()
         if self.system_prompt is not None:
             messages = [{"role": "system", "content": self.system_prompt}]
         else:
             messages = []
         messages.append({"role": "user", "content": input_line})
-        input_line = tokenizer.apply_chat_template(
+        input_line = self.tokenizer.apply_chat_template(
             messages,
             add_generation_prompt=True,
             tokenize=False,

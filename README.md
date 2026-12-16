@@ -284,6 +284,7 @@ In your config file you need to define the following parameteres:
 - `arguments`: The additional arguments of the model (eg. the url to the remote server, temprature, etc) are defined under this category.
   - `max_tokens`: It determines the maximum number of tokens the model is supposed to generate.
   - `stop_sequences`: list of strings, which, if generated, the model will stop (will not be included in the output).
+  - `use_chat_template`: **[vllm and hf only]** whether to apply the chat template of the model to the instructions. If it is not set, the model has a chat template, and the instructions don't already include it, the generation stops with an error. Set it to `True` to apply the template, or to `False` to send the instructions as they are (e.g., for base models).
   - `do_sample`: **[vllm only]** whether to not perform greedy decoding; false by default. If set to True, temperature is set to 1.0 (can be customized). 
   - `seed`: **[vllm only]** random seed for sampling.
   - `run_async`: **[vllm only]** set to True for speed improvements.
