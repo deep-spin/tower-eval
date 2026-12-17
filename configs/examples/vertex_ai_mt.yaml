@@ -13,17 +13,23 @@ tasks:
       comet:
         batch_size: 16
 models:
-  - name: gemini
-    type: vertex-ai
+  # Gemini on Vertex AI through LiteLLM. Credentials come from Google's Application Default
+  # Credentials (e.g. `gcloud auth application-default login` or GOOGLE_APPLICATION_CREDENTIALS);
+  # the project and region from VERTEXAI_PROJECT and VERTEXAI_LOCATION, or from completion_args.
+  # To use Google AI Studio with an API key (GEMINI_API_KEY) instead, use the "gemini/" prefix.
+  - name: gemini-2.5-flash
+    type: litellm
     arguments:
-      model: "gemini-pro"
+      model: "vertex_ai/gemini-2.5-flash"
       max_tokens: 1024
-      debug: True
       retry_max_attempts: 200
-  - name: palm2
-    type: vertex-ai
+      # completion_args:
+      #   vertex_project: <GCP_PROJECT_ID>
+      #   vertex_location: <REGION>
+  - name: gemini-2.5-pro
+    type: litellm
     arguments:
-      model: "text-bison"
-      max_tokens: 1024
-      debug: True
+      model: "vertex_ai/gemini-2.5-pro"
+      # Gemini 2.5 Pro always reasons before answering, and the reasoning counts toward max_tokens.
+      max_tokens: 8192
       retry_max_attempts: 200

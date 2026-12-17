@@ -28,6 +28,5 @@ models:
       use_chat_template: True
       n_gpus: 1
       max_tokens: 1024
-      run_async: True
       batch_size: -1
       stop_sequences: []

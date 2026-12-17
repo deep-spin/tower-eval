@@ -24,7 +24,6 @@ class HF(Generator):
         max_tokens: int = 1024,
         stop_sequences: list = ["\n", "\\n", "</s>"],
         seed: int = 42,
-        run_async: bool = True,
         batch_size: int = 16,
         trust_remote_code: bool = True,
         temperature: float = 0.0,
@@ -36,7 +35,6 @@ class HF(Generator):
         self.temperature = temperature
         self.seed = seed
         self.model_dir = kwargs.get("model_dir")
-        self.run_async = run_async
         self.batch_size = batch_size
         self.trust_remote_code = trust_remote_code
         self.strip_output = strip_output

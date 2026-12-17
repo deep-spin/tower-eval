@@ -41,8 +41,7 @@ class DeepL(Generator):
     ) -> None:
         super().__init__(**kwargs)
         
-        self.run_async = False  # only sync calls are supported
-        # Set openai settings
+        # Set DeepL settings
         self.model_type = kwargs.get("model", model)
         self.retry_max_attempts = kwargs.get("retry_max_attempts", retry_max_attempts)
         self.retry_max_interval = kwargs.get("retry_max_interval", retry_max_interval)

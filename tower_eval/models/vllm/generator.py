@@ -14,7 +14,6 @@ class VLLM(Generator):
         stop_sequences: list = ["\n", "\\n", "</s>"],
         seed: int = 42,
         n_gpus: int = 1,
-        run_async: bool = True,
         batch_size: int = 16,
         quantization: str = None,  # "awq", "gptq" or "squeezellm"
         trust_remote_code: bool = True,
@@ -33,7 +32,6 @@ class VLLM(Generator):
         self.temperature = kwargs.get("temperature", temperature)
         self.seed = seed
         self.model_dir = kwargs.get("model_dir")
-        self.run_async = run_async
         self.batch_size = batch_size
         self.quantization = quantization
         self.n_gpus = n_gpus
