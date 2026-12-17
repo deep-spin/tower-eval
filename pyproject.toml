@@ -23,7 +23,6 @@ tenacity = ">=8.2.3,<10"
 jinja2 = "^3.1.6"
 spacy = "^3.8.21"
 nltk = "^3.10.4"
-mosestokenizer = "^1.2.1"
 sentence-transformers = "^6.3.0"
 faiss-cpu = "^1.16.1"
 bleurt-pytorch = {git = "https://github.com/lucadiliello/bleurt-pytorch.git", rev = "279ca1bb4106bde5a89f0f82723197e23d8446cb"}

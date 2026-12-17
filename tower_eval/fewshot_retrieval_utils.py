@@ -1,10 +1,8 @@
 import os
 from typing import Callable
 from tqdm import tqdm
-import faiss
 import numpy as np
 import torch
-from sentence_transformers import SentenceTransformer
 
 from tower_eval.utils import load_data_to_records
 
@@ -68,6 +66,10 @@ def similarity_retrieval(
         "descending",
         "random",
     ], "similarity_ordering should be either 'ascending' or 'descending', or 'random'."
+    # Imported lazily: these are heavy and only needed for similarity retrieval.
+    import faiss
+    from sentence_transformers import SentenceTransformer
+
     encoder = SentenceTransformer(
         "sentence-transformers/LaBSE",
         #   device="cpu"

@@ -15,7 +15,6 @@ import tqdm
 import yaml
 from loguru import logger
 from lxml import etree
-from mosestokenizer import MosesDetokenizer
 from nltk.tokenize.treebank import TreebankWordDetokenizer
 from tenacity import Retrying, stop_after_attempt, wait_random_exponential
 
@@ -55,12 +54,6 @@ def args_to_dict(args, prefix: str, strip_prefix: bool = False):
 def detokenize(lines: list[str]) -> list[str]:
     detokenizer = TreebankWordDetokenizer()
     detokenized_lines = [detokenizer.detokenize(line.split()) for line in lines]
-    return detokenized_lines
-
-
-def detokenize_moses(lines: list[str], lang: str) -> list[str]:
-    detokenizer = MosesDetokenizer(lang)
-    detokenized_lines = [detokenizer(line.split()) for line in lines]
     return detokenized_lines
 
 

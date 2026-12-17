@@ -1774,17 +1774,6 @@ trio = ["trio (>=0.34)"]
 wmi = ["wmi (>=1.5.1) ; sys_platform == \"win32\""]
 
 [[package]]
-name = "docopt"
-version = "0.6.2"
-description = "Pythonic argument parser, that will make you smile"
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "docopt-0.6.2.tar.gz", hash = "sha256:49b3a825280bd66b3aa83585ef59c4a8c82f2c8a522dbe754a8bc8d08c85c491"},
-]
-
-[[package]]
 name = "docstring-parser"
 version = "0.18.0"
 description = "Parse Python docstrings in reST, Google and Numpydoc format"
@@ -4768,23 +4757,6 @@ starlette = ">=0.49.1"
 supervisor = ">=4.2.0"
 
 [[package]]
-name = "mosestokenizer"
-version = "1.2.1"
-description = "Wrappers for several pre-processing scripts from the Moses toolkit."
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "mosestokenizer-1.2.1.tar.gz", hash = "sha256:438b3e35a221f7930c408e97e3f38af6d0cec74b991eb9edb00a44e3510e836d"},
-]
-
-[package.dependencies]
-docopt = "*"
-openfile = "*"
-toolwrapper = "*"
-uctools = "*"
-
-[[package]]
 name = "mpmath"
 version = "1.3.0"
 description = "Python library for arbitrary-precision floating-point arithmetic"
@@ -6271,18 +6243,6 @@ files = [
 
 [package.dependencies]
 numpy = {version = ">=2", markers = "python_version >= \"3.9\""}
-
-[[package]]
-name = "openfile"
-version = "0.0.7"
-description = "A convenience function that delegates to the appropriate standard library function."
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "openfile-0.0.7-py3-none-any.whl", hash = "sha256:d21b69dba1306c9dd397a44fd8f4fa8a83812f1d935c409085e8a25c411d16ec"},
-    {file = "openfile-0.0.7.tar.gz", hash = "sha256:ea4e8f19112049f578ec161b12f70c1113144988c0a488ab173a138b50f37479"},
-]
 
 [[package]]
 name = "opentelemetry-api"
@@ -10207,17 +10167,6 @@ files = [
 ]
 
 [[package]]
-name = "toolwrapper"
-version = "2.1.0"
-description = "A base class for wrapping text-processing tools"
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "toolwrapper-2.1.0.tar.gz", hash = "sha256:128088c93cb02fcaa6701c488e62e027f45ca5597b5c9bcf28816ad70e830bf7"},
-]
-
-[[package]]
 name = "torch"
 version = "2.14.0"
 description = "Tensors and Dynamic neural networks in Python with strong GPU acceleration"
@@ -10615,17 +10564,6 @@ groups = ["main"]
 files = [
     {file = "tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec"},
     {file = "tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d"},
-]
-
-[[package]]
-name = "uctools"
-version = "1.3.0"
-description = "Unicode tools."
-optional = false
-python-versions = ">=3"
-groups = ["main"]
-files = [
-    {file = "uctools-1.3.0.tar.gz", hash = "sha256:6bc0d947215af420534c0f62dcc0272f0b6066ed5545eec88e9a3c2313f6b826"},
 ]
 
 [[package]]
@@ -11754,4 +11692,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.14"
-content-hash = "0ef0e923eca922281d8b06f6434283d867be3c7a9ef99b195029a507bcca6abb"
+content-hash = "884a755c81185aa603e86ac39721eb6f29b76f6a2f1ebf997c614d27f644fd07"
