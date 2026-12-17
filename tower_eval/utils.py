@@ -232,8 +232,12 @@ def read_lines(path: PathInput, unescape_newline: bool = False) -> List[str]:
         unescape_newline: Whether to unescape newlines.
     Returns:
         The lines in the file."""
+    # Issue: each line used to be cut with l[:-1], which removed the last character of the last line
+    # when the file doesn't end with a newline (e.g. instructions or hypotheses written by other tools).
+    # Solution: only remove the newline character, if there is one. (Text mode already turns "\r\n"
+    # into "\n". We don't use splitlines(), which also splits on other characters, like U+2028.)
     with open(path, encoding="utf-8") as f:
-        lines = [l[:-1] for l in f.readlines()]
+        lines = [l.removesuffix("\n") for l in f.readlines()]
     if unescape_newline:
         lines = [l.replace("\\n", "\n") for l in lines]
     return lines
