@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-import os
 import re
 
 import openai
@@ -16,7 +15,7 @@ class OpenAI(Generator):
 
     Args:
         api_org (str): The Org ID for OpenAI org
-        api_key (str): OpenAI API Key
+        api_key (str, optional): OpenAI API Key. Defaults to the None, but then gets the value from the OPENAI_API_KEY environment variable.
         api_base (str, optional): OpenAI API Base URL. Defaults to "https://api.openai.com/v1".
         api_version (str, optional): OpenAI API Version. Defaults to None.
         api_type (str, optional): OpenAI API Type. Defaults to OpenAI.
@@ -28,7 +27,7 @@ class OpenAI(Generator):
 
     def __init__(
         self,
-        api_key: str = os.environ["OPENAI_API_KEY"],
+        api_key: str = None,
         api_base: str = "https://api.openai.com/v1",
         model: str = "",
         temperature: float = 0.0,
@@ -77,6 +76,9 @@ class OpenAI(Generator):
             "gpt-4o": 128000,
             "gpt-4o-mini": 128000,
         }.get(model, 32000)
+        # We don't read OPENAI_API_KEY here on purpose: when api_key is None, the openai library
+        # gets it from the environment itself (and raises an error if it is not set).
+        # The deepl library doesn't do this, so the DeepL generator reads its key explicitly.
         self.client = openai.Client(api_key=api_key, base_url=api_base)
 
     def _generate(self, input_line: str) -> str:

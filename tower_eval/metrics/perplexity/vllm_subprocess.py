@@ -25,7 +25,7 @@ def main(gold_data_path: str, model_id: str, max_model_context: int):
         f"Truncating prompts to fit model max context of {max_model_context}"
     )
     model_output = llm.generate(
-        prompt_token_ids=truncated_prompts,
+        [{"prompt_token_ids": token_ids} for token_ids in truncated_prompts],
         sampling_params=sampling_params,
         use_tqdm=True,
     )

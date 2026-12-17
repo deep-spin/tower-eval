@@ -247,6 +247,7 @@ def run_generations(
         format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {message}",
     )
     models = configs.get("models")
+    failed_models = []
     for i, model in enumerate(models):
         model_args = model.get("arguments")
         model_args = {} if not model_args else model_args
@@ -266,6 +267,7 @@ def run_generations(
                 logger.error(
                     f"{model['name']} has run into an error. Double check generations before running evaluations."
                 )
+                failed_models.append(str(model['name']))
         else:
             try:
                 # All the models except VLLM can be easily executed without requiring the subprocesses.
@@ -275,6 +277,13 @@ def run_generations(
                 logger.error(
                     f"{model['name']} has run into an error. Double check generations before running evaluations."
                 )
+                failed_models.append(str(model['name']))
+    # All the models get the chance to run, but we don't want to evaluate missing or old generations.
+    if failed_models:
+        logger.error(
+            f"Generation failed for: {', '.join(failed_models)}. Check the errors above. Stopping here."
+        )
+        sys.exit(1)
 
 
 def command_selector(

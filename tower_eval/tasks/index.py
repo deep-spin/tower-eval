@@ -1,11 +1,9 @@
 import os
 from pathlib import Path
 
-import faiss
 import numpy as np
 import pandas as pd
 from loguru import logger
-from sentence_transformers import SentenceTransformer
 
 def index_data(
     datastore_filename: str,
@@ -33,6 +31,10 @@ def index_data(
     else:    
         df = pd.read_csv(datastore_filename, encoding="utf8")
     source_sentences = df['src'].to_list()
+
+    # Imported lazily: these are heavy and only needed for indexing.
+    import faiss
+    from sentence_transformers import SentenceTransformer
 
     # initialize LaBSE encoder
     encoder = SentenceTransformer("sentence-transformers/LaBSE")

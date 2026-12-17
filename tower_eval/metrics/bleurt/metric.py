@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 import torch
-from bleurt_pytorch import (
+import tower_eval.metrics.bleurt._compat  # noqa: F401  (must precede bleurt_pytorch)
+from bleurt_pytorch import (  # noqa: E402
     BleurtConfig,
     BleurtForSequenceClassification,
-    BleurtTokenizer,
 )
 from tqdm import tqdm
 
 from tower_eval.metrics.base.metrics_handler import Metric
 from tower_eval.metrics.base.result_handler import MetricResult
 from tower_eval.metrics.bleurt.result import BLEURTResult
+from tower_eval.metrics.bleurt.tokenizer import BleurtSentencePieceTokenizer
 
 
 class BLEURT(Metric):
@@ -19,7 +20,8 @@ class BLEURT(Metric):
         self.model = BleurtForSequenceClassification.from_pretrained(
             "lucadiliello/BLEURT-20"
         )
-        self.tokenizer = BleurtTokenizer.from_pretrained("lucadiliello/BLEURT-20")
+        # Not bleurt_pytorch.BleurtTokenizer: it mis-tokenizes BLEURT-20 under transformers 5.
+        self.tokenizer = BleurtSentencePieceTokenizer.from_pretrained("lucadiliello/BLEURT-20")
         self.model.eval()
         self.model = self.model.to("cuda")
 

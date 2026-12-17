@@ -40,7 +40,7 @@ poetry install
 First, download the test data from our huggingface repository, [TowerEval-Data](https://huggingface.co/datasets/Unbabel/TowerEval-Data-v0.1):
 
 ```sh
-huggingface-cli download Unbabel/TowerEval-Data-v0.1 --repo-type dataset --local-dir TowerEval-Data-v0.1
+hf download Unbabel/TowerEval-Data-v0.1 --repo-type dataset --local-dir TowerEval-Data-v0.1
 tar -xzf TowerEval-Data-v0.1/data.tar.gz -C TowerEval-Data-v0.1/
 ```
 
@@ -78,7 +78,7 @@ More details on general usage in the next section.
 Run:
 
 ```sh
-huggingface-cli download Unbabel/TowerEval-Data-v0.1 --repo-type dataset --local-dir TowerEval-Data-v0.1
+hf download Unbabel/TowerEval-Data-v0.1 --repo-type dataset --local-dir TowerEval-Data-v0.1
 tar -xzf TowerEval-Data-v0.1/data.tar.gz -C TowerEval-Data-v0.1/
 ```
 
@@ -284,6 +284,7 @@ In your config file you need to define the following parameteres:
 - `arguments`: The additional arguments of the model (eg. the url to the remote server, temprature, etc) are defined under this category.
   - `max_tokens`: It determines the maximum number of tokens the model is supposed to generate.
   - `stop_sequences`: list of strings, which, if generated, the model will stop (will not be included in the output).
+  - `use_chat_template`: **[vllm and hf only]** whether to apply the chat template of the model to the instructions. If it is not set, the model has a chat template, and the instructions don't already include it, the generation stops with an error. Set it to `True` to apply the template, or to `False` to send the instructions as they are (e.g., for base models).
   - `do_sample`: **[vllm only]** whether to not perform greedy decoding; false by default. If set to True, temperature is set to 1.0 (can be customized). 
   - `seed`: **[vllm only]** random seed for sampling.
   - `run_async`: **[vllm only]** set to True for speed improvements.

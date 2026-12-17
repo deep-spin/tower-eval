@@ -136,6 +136,9 @@ class HF(Generator):
             generations.append(generated_text)
         return generations
 
+    def has_chat_template(self) -> bool:
+        return getattr(self.tokenizer, "chat_template", None) is not None
+
     def apply_chat_template(self, input_line: str) -> str:
         if self.system_prompt is not None:
             messages = [{"role": "system", "content": self.system_prompt}]

@@ -15,7 +15,7 @@ class DeepL(Generator):
     """DeepL Wrapper.
 
     Args:
-        api_key (str): DeepL API Key
+        api_key (str, optional): DeepL API Key. Defaults to None, but then gets the value from the DEEPL_API_KEY environment variable.
         model (str): Specifies which DeepL model should be used for translation. 
             - "latency_optimized": the classic translation model of DeepL with lower latency that support all language pairs; default value
             - "quality_optimized": uses higher latency, improved quality “next-gen” translation models, which support only a subset of language pairs;
@@ -31,7 +31,7 @@ class DeepL(Generator):
 
     def __init__(
         self,
-        api_key: str = os.environ["DEEPL_API_KEY"],
+        api_key: str = None,
         model: str = "latency_optimized",
         retry_max_attempts: int = 1,
         retry_max_interval: int = 10,
@@ -48,7 +48,13 @@ class DeepL(Generator):
         self.retry_max_interval = kwargs.get("retry_max_interval", retry_max_interval)
         self.retry_min_interval = kwargs.get("retry_min_interval", retry_min_interval)
         self.retry_multiplier = kwargs.get("retry_multiplier", retry_multiplier)
-        self.client = deepl.Translator(api_key)
+        if api_key is None:
+            api_key = os.environ.get("DEEPL_API_KEY")
+        if not api_key:
+            raise ValueError(
+                "DeepL needs an API key: set DEEPL_API_KEY or pass api_key in the model arguments."
+            )
+        self.client = deepl.DeepLClient(api_key)
         
         self.src_lang_map = {
             "es-latam": "es",

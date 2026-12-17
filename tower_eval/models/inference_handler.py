@@ -22,7 +22,8 @@ class Generator(ABC):
     def __init__(self, **kwargs) -> None:
         self.batch_size = kwargs.get("batch_size", 1)
         self.strip = kwargs.get("strip", True)
-        self.use_chat_template = kwargs.get("use_chat_template", False)
+        # None means that it is not set in the config; see check_chat_template_usage
+        self.use_chat_template = kwargs.get("use_chat_template", None)
         self.system_prompt = kwargs.get("system_prompt", None)
 
     def generate(self, prompt: str, **kwargs):
@@ -80,6 +81,36 @@ class Generator(ABC):
     def apply_chat_template(self, input_line: str) -> str:
         return input_line
 
+    def has_chat_template(self) -> bool:
+        """Whether the model comes with a chat template. Only known for local (hf and vllm) models."""
+        return False
+
+    def check_chat_template_usage(self, input_lines: List[str]) -> None:
+        """
+        Raises an error if the model has a chat template, but the instructions don't include it.
+        Only meant to be used when use_chat_template is not set, as True and False are explicit choices of the user.
+        """
+        if len(input_lines) == 0 or not self.has_chat_template():
+            return
+        # Apply the template to a dummy message to see what it adds before and after the message.
+        # If the template is already applied to the instructions, they should all end with the text after it
+        # (e.g., for Gemma: "<end_of_turn>\n<start_of_turn>model"). We don't compare the text before the message,
+        # because it can change (system prompt, current date, <bos>).
+        placeholder = "TOWER_EVAL_USER_MESSAGE"
+        _, template_ending = self.apply_chat_template(placeholder).split(placeholder)
+        template_ending = template_ending.strip()
+        if template_ending and all(
+            input_line.strip().endswith(template_ending) for input_line in input_lines
+        ):
+            logger.info("The instructions already include the chat template of the model.")
+            return
+        raise ValueError(
+            "This model has a chat template, but it is not applied to the instructions and use_chat_template is not set. "
+            "Chat models can return empty or incomplete outputs this way. Add one of these to the arguments of the model in your config: "
+            "'use_chat_template: True' to apply the template, or "
+            "'use_chat_template: False' to send the instructions as they are (e.g., for base models)."
+        )
+
     def preprocess_lines(self, input_lines: List[str]) -> List[str]:
         """ """
         if self.strip:
@@ -96,6 +127,8 @@ class Generator(ABC):
             input_lines = [
                 self.apply_chat_template(input_line) for input_line in input_lines
             ]
+        elif self.use_chat_template is None:
+            self.check_chat_template_usage(input_lines)
         if len(input_lines) > 0:
             logger.info(f"Example processed line: {input_lines[-1]}")
         return input_lines
