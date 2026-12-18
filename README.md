@@ -299,10 +299,20 @@ TowerEval currently supports the following metrics: COMET, COMET-Kiwi, BLEU, Chr
 Metrics have specific arguments like tokenization, lowercasing, etc... that can be specified in the config file.
 #### COMET and COMET-Kiwi:
 The arguments that COMET and COMET-Kiwi accept are:
-- `lowercase`: If you want to lowercase the inputs, default: `False`
 - `batch_size`: The batch size to run the evaluation, default: `16`
 - `gpus`: The number of gpus that you want to run COMET on, default: `1`
-- `comet_model`: The COMET model to use, default: `Unbabel/wmt22-comet-da` for COMET and `Unbabel/wmt22-cometkiwi-da` for COMET-Kiwi. Set to `Unbabel/XCOMET-XL` or `Unbabel/XCOMET-XXL` to use Unbabel's latest SotA releases.
+
+Each COMET model has its own metric, and they all accept the arguments above. To use another model, use its metric:
+
+| Metric | Model | Needs references |
+|---|---|---|
+| `comet` | `Unbabel/wmt22-comet-da` | yes |
+| `comet_kiwi` | `Unbabel/wmt22-cometkiwi-da` | no |
+| `comet_kiwi_23_xxl` | `Unbabel/wmt23-cometkiwi-da-xxl` | no |
+| `xcomet_xl` | `Unbabel/XCOMET-XL` | yes |
+| `xcomet_xxl` | `Unbabel/XCOMET-XXL` | yes |
+| `xcomet_qe_xl` | `Unbabel/XCOMET-XL` | no |
+| `xcomet_qe_xxl` | `Unbabel/XCOMET-XXL` | no |
 
 #### BLEU:
 TowerEval uses SacreBleu to calculate the BLEU scores of the hypotheses. 

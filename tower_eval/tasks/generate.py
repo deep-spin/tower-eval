@@ -5,39 +5,72 @@ from jsonargparse import CLI
 from loguru import logger
 from tower_eval.models import available_models
 from tower_eval.utils import (
+    SETUP_CHANGED_HINT,
     add_average_generation_time,
+    check_existing_generation,
+    get_generation_setup,
     get_langs,
     make_dir_if_not_exists,
     parse_yaml_config,
 )
-def generate(i: int, config_path: str, available_models: dict=available_models) -> None:
-    configs = parse_yaml_config(config_path)
+def get_generation_paths(configs: dict, model: dict, task_name: str, subtask: str) -> tuple[Path, Path, Path]:
+    """Paths of the instructions, of the generations and of their metadata."""
+    input_file = Path(configs.get("gen_data_dir")) / task_name / subtask / "instructions.txt"
+    output_path = Path(configs.get("gen_output_dir")) / task_name / subtask / model["type"] / model["name"]
+    return input_file, output_path / "generation.txt", output_path / "metadata.json"
+
+
+def find_setup_mismatches(configs: dict, model: dict) -> dict[str, str]:
+    """
+    Finds the subtasks whose existing generations were made with a different setup, without loading the model.
+    Returns the explanation for each of them, with "<task>/<subtask>" as key.
+    """
+    if configs.get("overwrite_generations", False):
+        return {}
+    mismatches = {}
+    for task in configs.get("tasks"):
+        for subtask in task.get("subtasks"):
+            input_file, output_file, metadata_file = get_generation_paths(configs, model, task["name"], subtask)
+            mismatch = check_existing_generation(output_file, metadata_file, model.get("arguments") or {}, input_file)
+            if mismatch:
+                mismatches[f"{task['name']}/{subtask}"] = mismatch
+    return mismatches
+
+
+def generate(
+    i: int,
+    config_path: str,
+    available_models: dict = available_models,
+    overwrite_generations: bool | None = None,
+    skip_subtasks: list[str] | None = None,
+) -> None:
+    """
+    Runs the i-th model of the config on all its subtasks, except skip_subtasks (given as "<task>/<subtask>").
+    """
+    configs = parse_yaml_config(config_path, overwrite_generations=overwrite_generations)
     logger.remove()
     logger.add(
         sys.stderr,
         colorize=True,
         format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {message}",
     )
-    gen_data_dir = Path(configs.get("gen_data_dir"))
-    gen_output_dir = Path(configs.get("gen_output_dir"))
     overwrite_generations = configs.get("overwrite_generations", False)
     average_time_metric = configs.get("average_time_metric", "lps")
     tasks = configs.get("tasks")
-    model = configs.get("models")[i]
-    model_name = model.get("name")
-    model_type = model.get("type")
-    model_args = model.get("arguments")
+    model_config = configs.get("models")[i]
+    model_name = model_config.get("name")
+    model_type = model_config.get("type")
+    model_args = model_config.get("arguments")
     model_args = {} if not model_args else model_args
     model = available_models[model_type](**(model_args))
     for task in tasks:
         task_name = task.get("name")
         subtasks = task.get("subtasks")
         for subtask, _ in subtasks.items():
-            input_file = gen_data_dir / task_name / subtask / "instructions.txt"
-            output_path = gen_output_dir / task_name / subtask / model_type / model_name
-            output_file = output_path / "generation.txt"
+            if f"{task_name}/{subtask}" in (skip_subtasks or []):
+                continue
+            input_file, output_file, metadata_file = get_generation_paths(configs, model_config, task_name, subtask)
             make_dir_if_not_exists(output_file)
-            metadata_file = output_path / "metadata.json"
             logger.opt(colors=True).info(
                 f"Running inference for task: <yellow> {task_name} </yellow>, subtask: <green> {subtask} </green> with model: <red> {model_type}/{model_name} </red> saving to: <red> {output_file} </red>"
             )
@@ -53,6 +86,7 @@ def generate(i: int, config_path: str, available_models: dict=available_models) 
                 metadata=configs,
                 metadata_file=metadata_file,
                 overwrite_generations=overwrite_generations,
+                generation_setup=get_generation_setup(model_args, input_file),
             )
             add_average_generation_time(
                 output_file, metadata_file, language=tgt_lang, mode=average_time_metric
@@ -70,23 +104,38 @@ def simple_generate(
 ):
     model_path_key = "model_dir" if model_type == "vllm" else "model"
     model_args[model_path_key] = model_path
-    model = available_models[model_type](**(model_args))
+    # The output files can be in the same folder, so each of them gets its own metadata file.
+    runs, mismatches = [], []
+    for input_path, output_path in zip(input_paths, output_paths):
+        output_path = Path(output_path)
+        metadata_path = output_path.with_name(f"{output_path.name}.metadata.json")
+        mismatch = (
+            "" if overwrite_generations
+            else check_existing_generation(output_path, metadata_path, model_args, input_path)
+        )
+        if mismatch:
+            mismatches.append(mismatch)
+        else:
+            runs.append((input_path, output_path, metadata_path))
+    # Don't load the model if there is nothing to run
+    if runs:
+        model = available_models[model_type](**(model_args))
     metadata = {
         "model_type": model_type,
         "model_args": model_args,
     }
-    for input_path, output_path in zip(
-        input_paths, output_paths
-    ):
-        output_dir = Path(output_path).parent
-        metadata_file_path = output_dir / "metadata.json"
+    for input_path, output_path, metadata_path in runs:
         model.generation_with_resume(
             input_file=input_path,
             output_file=output_path,
             metadata=metadata,
-            metadata_file=metadata_file_path,
-            overwrite_generations=overwrite_generations
+            metadata_file=metadata_path,
+            overwrite_generations=overwrite_generations,
+            generation_setup=get_generation_setup(model_args, input_path),
         )
+    if mismatches:
+        logger.error("Some of the outputs were not generated:\n" + "\n".join([*mismatches, SETUP_CHANGED_HINT]))
+        sys.exit(1)
 
 
 if __name__ == "__main__":
