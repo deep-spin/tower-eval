@@ -9,6 +9,7 @@ Composed by 4 main commands:
     - gen-eval      Used to first run the generation and then the evaluation on the produced hypotheses.
 """
 import argparse
+import json
 import random
 import sys
 from collections import defaultdict
@@ -20,11 +21,13 @@ from loguru import logger
 
 from tower_eval.metrics import available_metrics
 from tower_eval.models import available_models
-from tower_eval.tasks.generate import generate, simple_generate
+from tower_eval.tasks.generate import find_setup_mismatches, generate, simple_generate
 from tower_eval.tasks.index import index_data
 from tower_eval.tasks.prepare import prepare_data
 from tower_eval.utils import (
+    SETUP_CHANGED_HINT,
     combine_metrics_args,
+    file_sha256,
     get_eval_args_given_task,
     handle_subprocess,
     load_json_file,
@@ -102,9 +105,33 @@ def run_evaluations(configs: dict, available_metrics: dict = available_metrics) 
                             model_name=model_name,
                         )
                     )
+                    # Issue: the scores saved in evaluation.json used to be reused even if the generations had
+                    # changed since (e.g. generated again with overwrite_generations), so new outputs could get
+                    # the scores of the old ones.
+                    # Solution: the SHA-256 of the generations is saved in the metadata.json next to the scores,
+                    # and saved scores are only reused if the generations still have the same hash. Otherwise
+                    # (including evaluations saved by older versions, which have no hash) they are all recomputed.
+                    eval_metadata_path = Path(eval_output_path).parent / "metadata.json"
+                    scored_generation_sha256 = (
+                        load_json_file(eval_metadata_path).get("generation_sha256")
+                        if eval_metadata_path.exists()
+                        else None
+                    )
+                    # If the generations were deleted, there is nothing to compare: keep the saved scores.
+                    generation_sha256 = (
+                        file_sha256(gen_output_path)
+                        if Path(gen_output_path).exists()
+                        else scored_generation_sha256
+                    )
                     metric_score = None
                     if Path(eval_output_path).exists():
                         subtask_results = load_json_file(eval_output_path)
+                        if subtask_results and scored_generation_sha256 != generation_sha256:
+                            logger.warning(
+                                f"The generations in {gen_output_path} changed since the scores in {eval_output_path} "
+                                "were computed (or the scores have no record of them), so all the metrics are computed again."
+                            )
+                            subtask_results = {}
                         metric_score = subtask_results.get(task_metric)
                     # metric_score is None if the output file does't exist or if it doesn't contain the scores of this metric.
                     # In any of those cases we will need to run the metric.
@@ -121,8 +148,8 @@ def run_evaluations(configs: dict, available_metrics: dict = available_metrics) 
                     )
                     # save run metadata to the same path for better experiment tracking
                     save_to_json(
-                        save_location=Path(eval_output_path).parent / "metadata.json",
-                        data=config_to_save,
+                        save_location=eval_metadata_path,
+                        data={**config_to_save, "generation_sha256": generation_sha256},
                     )
             task_results.update({subtask: subtask_results})
 
@@ -247,10 +274,22 @@ def run_generations(
         format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {message}",
     )
     models = configs.get("models")
-    failed_models = []
+    # generate() reads the config file again, so it needs the value that can come from the command line.
+    overwrite_generations = configs.get("overwrite_generations", False)
+    # What failed and why; reported at the end of the run
+    failures = []
+    setup_changed = False
     for i, model in enumerate(models):
-        model_args = model.get("arguments")
-        model_args = {} if not model_args else model_args
+        # Issue: generations made with a different setup were only found after loading the model, and stopped its
+        # remaining subtasks with a crash.
+        # Solution: find them before loading the model, skip only those subtasks, and report them at the end.
+        mismatches = find_setup_mismatches(configs, model)
+        setup_changed = setup_changed or bool(mismatches)
+        for subtask, mismatch in mismatches.items():
+            logger.warning(f"Skipping {subtask} for {model['name']}: its existing generations have a different setup.")
+            failures.append(f"{model['name']} on {subtask}: {mismatch}")
+        if mismatches and len(mismatches) == sum(len(task["subtasks"]) for task in configs["tasks"]):
+            continue
         # We need to handle the VLLM processes with subprocesses
         if model["type"] == "vllm":
             subprocess_args = [
@@ -261,27 +300,33 @@ def run_generations(
                 f"{str(i)}",
                 "--config_path",
                 f"{config_path}",
+                "--overwrite_generations",
+                f"{overwrite_generations}",
             ]
+            if mismatches:
+                subprocess_args += ["--skip_subtasks", json.dumps(list(mismatches))]
             failure = handle_subprocess(subprocess_args)
             if failure:
                 logger.error(
                     f"{model['name']} has run into an error. Double check generations before running evaluations."
                 )
-                failed_models.append(str(model['name']))
+                failures.append(f"{model['name']}: it has run into an error, see the messages above.")
         else:
             try:
                 # All the models except VLLM can be easily executed without requiring the subprocesses.
-                generate(i, config_path, available_models)
+                generate(i, config_path, available_models, overwrite_generations, list(mismatches))
             except Exception as e:
                 print(e)
                 logger.error(
                     f"{model['name']} has run into an error. Double check generations before running evaluations."
                 )
-                failed_models.append(str(model['name']))
+                failures.append(f"{model['name']}: it has run into an error, see the messages above.")
     # All the models get the chance to run, but we don't want to evaluate missing or old generations.
-    if failed_models:
+    if failures:
+        if setup_changed:
+            failures.append(SETUP_CHANGED_HINT)
         logger.error(
-            f"Generation failed for: {', '.join(failed_models)}. Check the errors above. Stopping here."
+            "Stopping here, because the generation failed or was skipped for:\n" + "\n".join(failures)
         )
         sys.exit(1)
 
@@ -289,11 +334,18 @@ def run_generations(
 def command_selector(
     args, available_metrics=available_metrics, available_models=available_models
 ):
+    # Issue: the --overwrite_* flags of the command line were ignored when a config file was given.
+    # Solution: they replace the values of the config when it is loaded, so the rest of the code only uses the config.
+    # They are None if they are not given; in that case the value of the config is kept.
+    overrides = {
+        "overwrite_generations": args.overwrite_generations,
+        "overwrite_evaluations": args.overwrite_evaluations,
+    }
     if args.command == "evaluate":
         # Either read the information from the config file or directly from the commandline
-        # NOTE: Overwriting the parameters of the config file by the values provided via commandline is not supported
+        # NOTE: Only the --overwrite_* flags can be combined with a config file
         if args.config:
-            config_args = parse_yaml_config(args.config)
+            config_args = parse_yaml_config(args.config, **overrides)
             scores = run_evaluations(config_args, available_metrics=available_metrics)
         else:
             paths_scores_correspondence = {o: {} for o in args.eval_output_paths}
@@ -333,7 +385,7 @@ def command_selector(
 
     elif args.command == "generate":
         if args.config:
-            config_args = parse_yaml_config(args.config)
+            config_args = parse_yaml_config(args.config, **overrides)
             run_generations(
                 config_args,
                 args.config,
@@ -351,18 +403,22 @@ def command_selector(
                 model_type=args.model_type,
                 model_args=args.model_args,
                 available_models=available_models,
-                overwrite_generations=args.overwrite_generations,
+                overwrite_generations=bool(args.overwrite_generations),
             )
 
     elif args.command == "gen-eval":
         if args.config:
-            config_args = parse_yaml_config(args.config)
+            config_args = parse_yaml_config(args.config, **overrides)
         # make eval and gen config
         configs = {}
         configs["gen_data_dir"] = config_args["gen_data_dir"]
         configs["gen_output_dir"] = config_args["gen_output_dir"]
         configs["eval_data_dir"] = config_args["eval_data_dir"]
         configs["eval_output_dir"] = config_args["eval_output_dir"]
+        # Issue: overwrite_evaluations wasn't copied to this config, so it was always False in gen-eval.
+        # Solution: copy both overwrite options.
+        configs["overwrite_generations"] = config_args.get("overwrite_generations", False)
+        configs["overwrite_evaluations"] = config_args.get("overwrite_evaluations", False)
         configs["tasks"] = []
         # create task structure
         for task in config_args.get("tasks"):
@@ -415,7 +471,7 @@ def argument_parser():
         default=None,
         required=False,
         help="Path to the yaml file to read all the necessary information from."
-        "NOTE: Overwriting the parameters of the config file by the values provided via commandline is NOT supported",
+        " NOTE: Only --overwrite_evaluations and --overwrite_generations can be combined with a config file; they replace its values.",
     )
     # GENERATE CLI ARGS
     parser.add_argument(
@@ -489,11 +545,13 @@ def argument_parser():
     parser.add_argument(
         "--overwrite_evaluations",
         action="store_true",
+        default=None,  # not given: keep the value of the config
         help="Flag to overwrite existing evaluations.",
     )
     parser.add_argument(
         "--overwrite_generations",
         action="store_true",
+        default=None,  # not given: keep the value of the config
         help="Flag to overwrite existing generations.",
     )
     return parser.parse_args()

@@ -1,5 +1,6 @@
 import argparse
 import ast
+import hashlib
 import json
 import os
 import re
@@ -83,9 +84,14 @@ def tokenize_spacy(lines: list[str], language, keep_xml=False) -> list[str]:
     return output_lines
 
 
-def parse_yaml_config(config_path):
+def parse_yaml_config(config_path, **overrides):
+    """
+    Reads the config file. The overrides (e.g. values given on the command line) replace the values of the config,
+    except the ones that are None, which means that they were not given.
+    """
     with open(config_path, "r") as config_file:
         config_data = yaml.safe_load(config_file)
+    config_data.update({k: v for k, v in overrides.items() if v is not None})
     return config_data
 
 
@@ -232,8 +238,12 @@ def read_lines(path: PathInput, unescape_newline: bool = False) -> List[str]:
         unescape_newline: Whether to unescape newlines.
     Returns:
         The lines in the file."""
+    # Issue: each line used to be cut with l[:-1], which removed the last character of the last line
+    # when the file doesn't end with a newline (e.g. instructions or hypotheses written by other tools).
+    # Solution: only remove the newline character, if there is one. (Text mode already turns "\r\n"
+    # into "\n". We don't use splitlines(), which also splits on other characters, like U+2028.)
     with open(path, encoding="utf-8") as f:
-        lines = [l[:-1] for l in f.readlines()]
+        lines = [l.removesuffix("\n") for l in f.readlines()]
     if unescape_newline:
         lines = [l.replace("\\n", "\n") for l in lines]
     return lines
@@ -258,23 +268,6 @@ def log_response(response: str, step: int, lim: int = 10) -> None:
         logger.opt(colors=True).info(f"Response {step}: {response.strip()}")
 
 
-def get_num_processed_lines(output_file: str, **kwargs):
-    """
-    This function is used to write the output from the last line of the input file.
-    """
-    if os.path.exists(output_file):
-        processed_lines = read_lines(output_file, unescape_newline=False)
-        num_processed_lines = len(processed_lines)
-        if num_processed_lines > 0:
-            logger.opt(ansi=True).warning(
-                f"<red>Resuming generation from line {num_processed_lines}.</red>"
-            )
-    else:
-        num_processed_lines = 0
-
-    return num_processed_lines
-
-
 def load_data_to_records(
     data_path: str,
 ) -> list[dict[str, str]]:
@@ -295,6 +288,92 @@ def save_to_json(
     save_location.parent.mkdir(parents=True, exist_ok=True)
     with open(save_location, "w") as output_path:
         json.dump(data, output_path, indent=4)
+
+
+def file_sha256(path: PathInput) -> str:
+    """SHA-256 of the content of a file, used to tell whether a file changed."""
+    sha256 = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            sha256.update(chunk)
+    return sha256.hexdigest()
+
+
+# Model arguments that don't change what the model generates. They are left out of the generation setup, so
+# changing them (e.g. a smaller batch size on another GPU) doesn't prevent resuming or reusing a generation.
+# The api_key is also left out, so that it isn't printed when the setups are compared.
+SETUP_INDEPENDENT_MODEL_ARGS = {
+    "api_key",
+    "batch_size",
+    "gpu_memory_utilization",
+    "n_gpus",
+    "retry_max_attempts",
+    "retry_max_interval",
+    "retry_min_interval",
+    "retry_multiplier",
+}
+
+
+def _remove_setup_independent_args(args: dict) -> dict:
+    """Also looks into nested arguments (e.g. the completion_args of the litellm models)."""
+    return {
+        k: _remove_setup_independent_args(v) if isinstance(v, dict) else v
+        for k, v in args.items()
+        if k not in SETUP_INDEPENDENT_MODEL_ARGS
+    }
+
+
+def get_generation_setup(model_args: dict, input_file: PathInput) -> dict:
+    """
+    What determines the outputs of a generation: the arguments of the model (including its path) and the instructions.
+    Stored in the metadata of the generation, to check that resuming or reusing it uses the same setup.
+    """
+    setup = {
+        "model_arguments": _remove_setup_independent_args(model_args),
+        "instructions_sha256": file_sha256(input_file),
+    }
+    # This setup is compared with the one read from metadata.json. Saving to JSON changes some values (e.g. the key
+    # 5 becomes "5"), so identical setups could look different. Converting to JSON and back applies the same changes.
+    return json.loads(json.dumps(setup))
+
+
+SETUP_CHANGED_HINT = (
+    "Set overwrite_generations to generate again with the current setup, or use a different model name to keep both."
+)
+
+
+def describe_setup_changes(previous_setup: dict, current_setup: dict, output_file: PathInput) -> str:
+    """Explains how the setup of an existing generation differs from the current one. Empty if they are the same."""
+    if previous_setup == current_setup:
+        return ""
+    changes = []
+    if previous_setup.get("instructions_sha256") != current_setup.get("instructions_sha256"):
+        changes.append("the instructions file changed")
+    previous_args = previous_setup.get("model_arguments", {})
+    current_args = current_setup.get("model_arguments", {})
+    for arg in sorted(set(previous_args) | set(current_args)):
+        previous_value, current_value = previous_args.get(arg, "<not set>"), current_args.get(arg, "<not set>")
+        if previous_value != current_value:
+            changes.append(f"model argument {arg}: {previous_value} -> {current_value}")
+    return (
+        f"{output_file} was generated with a different setup than the current one:\n  - "
+        + "\n  - ".join(changes)
+    )
+
+
+def check_existing_generation(
+    output_file: PathInput, metadata_file: PathInput, model_args: dict, input_file: PathInput
+) -> str:
+    """
+    Checks, without loading the model, whether an existing generation can be resumed or reused.
+    Returns the explanation if it was made with a different setup, and an empty string otherwise.
+    """
+    if not all(Path(path).exists() for path in (output_file, metadata_file, input_file)):
+        return ""
+    previous_setup = load_json_file(metadata_file).get("generation_setup")
+    if previous_setup is None or Path(output_file).stat().st_size == 0:
+        return ""
+    return describe_setup_changes(previous_setup, get_generation_setup(model_args, input_file), output_file)
 
 
 def get_sacrebleu_segment_scores(

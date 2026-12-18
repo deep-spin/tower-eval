@@ -43,5 +43,4 @@ models:
       model_dir: <HF_MODEL_PATH>
       n_gpus: 1
       max_tokens: 1024
-      run_async: True
       batch_size: -1

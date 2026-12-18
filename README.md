@@ -62,7 +62,6 @@ models:
       model_dir: <path_to_huggingface_model>
       n_gpus: 1
       max_tokens: 1024
-      run_async: True
       batch_size: -1
 ```
 >Note: the model architecture must be supported by vllm.
@@ -137,7 +136,6 @@ models:
       model_dir: <PATH_TO_HF_MODEL>
       n_gpus: <N_GPUS>
       max_tokens: 1024
-      run_async: <ASYNC>
       batch_size: <BSZ>
   - name: <MODEL_2>
   ...
@@ -146,14 +144,13 @@ models:
 
 The command will, for each model under `models`:
 1. Instantiate the model under `PATH_TO_HF_MODEL` with `vllm`, occupying `<N_GPUS>` GPUs, and allowing for at most `<MAX_NEW_TOKENS>` to be generated for each instance.
-    1. Set `<ASYNC>` to `True` for speed improvements.
-    2. Set `<BSZ>` -1 let `vllm` handle the list of prompts most efficiently (recommended).
+    1. Set `<BSZ>` -1 let `vllm` handle the list of prompts most efficiently (recommended).
 2. Run inference for each `subtask` under each `task`.
     1. `data_dir` should be the parent directory to files containing instructions. For each task and subtask, `data_dir` **must** have the following children: `<TASK>/<SUBTASK>/instructions.txt`. For example, if `data_dir` is `/mnt/data`, then for task X and subtask Y, there should be exist a file `/mnt/data/X/Y/instructions.txt`.
 3. Save outputs to `<OUTPUT_DIR>/<TASK>/<SUBTASK>/<MODEL_TYPE>/<MODEL_NAME>/generation.txt` (each line maps to an instance in `instructions.txt`).
 
-Currently available metrics are:
-`vllm`, `open-ai`, `anthropic`, `vertex-ai`, and respective arguments (check [Models section](#ModelsSection)).
+Currently available model types are:
+`vllm`, `hf`, `seq2seq`, `litellm` (API-based models, e.g. OpenAI, Anthropic and Gemini), and `deepl`, and respective arguments (check [Models section](#ModelsSection)).
 
 
 In order to have a better idea about the generation speed, we keep track of the inference time and report it in an additional json file (i.e. `metadata.json`)  that lives next to the `generation.txt` output file.
@@ -263,51 +260,38 @@ An example config can be found in `configs/examples/gen_eval.yaml`.
 
 <a name="ModelsSection"></a>
 ### Model Arguments
-Currently, tower-eval supports the models released by `Anthorpic`, `Cohere`, `OpenAI`, the family of models available in `VertexAI` by `Google`, and those supported by ``vllm``.
-The supported models of `vertex-ai` are the followings:
-  - `palm`:
-    - `text-bison`
-    - `text-unicorn`
-    - `text-bison-32k`
-    - `chat-bison`
-  - `gemini` (aka `gemini-1.0`):
-    - `gemini-pro`
-    - `gemini-1.0-pro-002`
-  - `gemini-1.5`:
-    -  `gemini-1.5-flash-001`
-    -  `gemini-1.5-pro-001`
- 
+Currently, tower-eval supports the following model types:
+- `vllm`, `hf` and `seq2seq`: local models, run with `vllm` or Hugging Face `transformers`.
+- `litellm`: API-based models through [LiteLLM](https://docs.litellm.ai/docs/providers): OpenAI, Anthropic, Gemini (on Vertex AI or Google AI Studio), Cohere, any OpenAI-compatible server (e.g. `vllm serve`), and the other providers LiteLLM supports.
+- `deepl`: the DeepL translation API. It reads the API key from the `DEEPL_API_KEY` environment variable.
 
 In your config file you need to define the following parameteres:
 - `name`: This field is primarily used for defining the output folder, and doesn't impact the underlying model used for inference.
-- `type`: This field specifies the model type. You can set its value to `open-ai` if you want to run inference with OpenAI-based models, or `tgi` if you are going to use models supported by TGI.
-- `arguments`: The additional arguments of the model (eg. the url to the remote server, temprature, etc) are defined under this category.
+- `type`: This field specifies the model type; one of the types above.
+- `arguments`: The additional arguments of the model (eg. the model name, temperature, etc) are defined under this category.
   - `max_tokens`: It determines the maximum number of tokens the model is supposed to generate.
   - `stop_sequences`: list of strings, which, if generated, the model will stop (will not be included in the output).
+  - `system_prompt`: **[vllm, hf and litellm only]** the system message sent with each instruction. For `vllm` and `hf`, it is only used when the chat template is applied (`use_chat_template: True`).
   - `use_chat_template`: **[vllm and hf only]** whether to apply the chat template of the model to the instructions. If it is not set, the model has a chat template, and the instructions don't already include it, the generation stops with an error. Set it to `True` to apply the template, or to `False` to send the instructions as they are (e.g., for base models).
   - `do_sample`: **[vllm only]** whether to not perform greedy decoding; false by default. If set to True, temperature is set to 1.0 (can be customized). 
   - `seed`: **[vllm only]** random seed for sampling.
-  - `run_async`: **[vllm only]** set to True for speed improvements.
-  - `batch_size`: **[vllm only]** batch size if `run_async` is True; set to -1 to let vllm handle generations most efficiently.
+  - `batch_size`: **[vllm and litellm only]** for `vllm`, the batch size; set to -1 to let vllm handle generations most efficiently. For `litellm`, the number of requests sent concurrently (default: 1); keep the rate limits of your provider in mind.
   - `quantization` **[vllm only]** whether to quantize the model. See vllm docs for more information.
   - `vllm_sampling_params`: **[vllm only]** vllm sampling kwargs; see vllm docs for all the arguments you can pass.
-  - `model`: **[OpenAI, VertexAI, and Anthropic only]** This field is only used for the OpenAI based models and gets the following values: `gpt-3.5-turbo`, `gpt-4`.
-  - `temperature`: **[OpenAI and VertexAI only]** This field defines the temprature that you want to use when calling OpenAI models and controls the randomness of the generation.
-  - `top_p`: **[OpenAI and VertexAI only]** Defines the cumulative probability cutoff for token selection.
-  - `frequency_penalty`: **[OpenAI only]** Controls the OpenAI models' likelihood to repeat the same line verbatim.
-  - `presence_penalty`: **[OpenAI only]** Controls the OpenAI models' likelihood to use new words and topics.
-  - `retry_max_attempts`: **[OpenAI and VertexAI only]** The maximum number of retries in case there is no response from OpenAI's generation endpoint.
-  - `retry_max_interval`: **[OpenAI and VertexAI only]** The maximum time to wait before re-sending the request in case there is no response from OpenAI's generation endpoint.
-  - `retry_min_interval`: **[OpenAI and VertexAI only]** The minimum time to wait before re-sending the request in case there is no response from OpenAI's generation endpoint.
-  - `system_prompt`: This argument is not available for all the models. The ones that support `system_prompt` are:
-    - OpenAI `gpt-4o`
-    - Gemini-1.0 (only `gemini-1.0-pro-002`)
-    - Gemini-1.5 (only `gemini-1.5-flash-001` and `gemini-1.5-pro-001`),
-    - Anthropic: all models
-  - `project`: **[`gemini-1.5` models only]**. For detailed information on how to set this variable properly in your config file, please refer to the [Gemini-1.5 documentation](https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-pro-001).
-  - `location`: **[`gemini-1.5` models only]**. For detailed information on how to set this variable properly in your config file, please refer to the [Gemini-1.5 documentation](https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-pro-001).
 
-For the updated information on the supported models by VertexAI please check the [Model Information page](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models?_ga=2.42102502.-292947728.1686331955) on Google Cloud.
+#### LiteLLM models
+The `litellm` models accept the following arguments, besides `max_tokens` (default: 1024), `stop_sequences`, `system_prompt` and `batch_size`:
+  - `model`: the LiteLLM model name, including the provider prefix; e.g. `openai/gpt-4o-mini`, `anthropic/claude-sonnet-4-5`, `vertex_ai/gemini-2.5-flash` or `gemini/gemini-2.5-flash`. See the [LiteLLM providers page](https://docs.litellm.ai/docs/providers) for the names of each provider.
+  - `temperature`: default: `0.0`. Set it to `null` to use the default of the provider, for models that don't accept it (e.g. OpenAI's reasoning models).
+  - `top_p`, `frequency_penalty`, `presence_penalty`: only sent if they are set. Not every provider supports all of them: e.g. Anthropic has no penalties, and recent Claude models don't accept `temperature` and `top_p` together.
+  - `retry_max_attempts`: the maximum number of attempts per request, the first one included (default: 1). Only transient errors (rate limits, timeouts, connection and server errors) are retried.
+  - `retry_min_interval`, `retry_max_interval`, `retry_multiplier`: the minimum (default: 4) and maximum (default: 10) waiting time between attempts, in seconds, and the multiplier of the exponential backoff (default: 1).
+  - `completion_args`: a dictionary of extra arguments that are passed as they are to `litellm.completion`; e.g. `api_base` and `api_key` for an OpenAI-compatible server, `vertex_project` and `vertex_location` for Vertex AI, `reasoning_effort` for reasoning models, or `drop_params: True` to let LiteLLM drop the arguments the model doesn't support.
+
+Reasoning models (e.g. Gemini 2.5 Pro, OpenAI's o-series) count their reasoning tokens toward `max_tokens`, so set it high enough: if the model uses all of them before writing the output, the output is empty (tower-eval logs a warning when this happens).
+
+The API keys are read from the environment variables of each provider, e.g. `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` (Google AI Studio) or `COHERE_API_KEY`. Vertex AI uses Google's Application Default Credentials (e.g. `gcloud auth application-default login`), and reads the project and region from `VERTEXAI_PROJECT` and `VERTEXAI_LOCATION` (or from `completion_args`).
+Example configs can be found in `configs/examples/litellm_gen_eval.yaml` and `configs/examples/vertex_ai_mt.yaml`.
 
 <a name="MetricsSection"></a>
 ### Metrics
@@ -315,10 +299,20 @@ TowerEval currently supports the following metrics: COMET, COMET-Kiwi, BLEU, Chr
 Metrics have specific arguments like tokenization, lowercasing, etc... that can be specified in the config file.
 #### COMET and COMET-Kiwi:
 The arguments that COMET and COMET-Kiwi accept are:
-- `lowercase`: If you want to lowercase the inputs, default: `False`
 - `batch_size`: The batch size to run the evaluation, default: `16`
 - `gpus`: The number of gpus that you want to run COMET on, default: `1`
-- `comet_model`: The COMET model to use, default: `Unbabel/wmt22-comet-da` for COMET and `Unbabel/wmt22-cometkiwi-da` for COMET-Kiwi. Set to `Unbabel/XCOMET-XL` or `Unbabel/XCOMET-XXL` to use Unbabel's latest SotA releases.
+
+Each COMET model has its own metric, and they all accept the arguments above. To use another model, use its metric:
+
+| Metric | Model | Needs references |
+|---|---|---|
+| `comet` | `Unbabel/wmt22-comet-da` | yes |
+| `comet_kiwi` | `Unbabel/wmt22-cometkiwi-da` | no |
+| `comet_kiwi_23_xxl` | `Unbabel/wmt23-cometkiwi-da-xxl` | no |
+| `xcomet_xl` | `Unbabel/XCOMET-XL` | yes |
+| `xcomet_xxl` | `Unbabel/XCOMET-XXL` | yes |
+| `xcomet_qe_xl` | `Unbabel/XCOMET-XL` | no |
+| `xcomet_qe_xxl` | `Unbabel/XCOMET-XXL` | no |
 
 #### BLEU:
 TowerEval uses SacreBleu to calculate the BLEU scores of the hypotheses. 

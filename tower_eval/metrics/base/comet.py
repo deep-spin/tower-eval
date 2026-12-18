@@ -20,6 +20,7 @@ class BaseCOMETResult(MetricResult):
 class BaseCOMET(Metric):
     def __init__(self, model: str, **kwargs) -> None:
         super().__init__(**kwargs)
+        self.comet_model = model
         model_path = download_model(model)
         self.model = load_from_checkpoint(model_path)
         self.model.eval()
@@ -38,8 +39,19 @@ class BaseCOMET(Metric):
         gold_data_path,
         gpus: int = 1,
         batch_size: int = 16,
+        comet_model: str = None,
         **kwargs
     ) -> dict:
+        # Issue: comet_model was documented, but silently ignored. So setting it to another model gave the scores of
+        # the default one.
+        # Solution: each metric has a fixed model, so that its name always tells which model the scores come from.
+        # Asking for another model is an error that points to the other metrics.
+        if comet_model is not None and comet_model != self.comet_model:
+            raise ValueError(
+                f"The metric {self.metric_name()} always uses {self.comet_model}, so comet_model can't be set to "
+                f"{comet_model}. Remove comet_model and use the metric of that model instead: comet, comet_kiwi, "
+                "comet_kiwi_23_xxl, xcomet_xl, xcomet_xxl, xcomet_qe_xl or xcomet_qe_xxl (see the README)."
+            )
         hypotheses, gold_data = self._handle_inputs(hypothesis_path, gold_data_path)
         references, sources = self.load_gold_data(gold_data)
         result = self.evaluate(hypotheses, references, sources, gpus, batch_size)

@@ -24,7 +24,6 @@ class HF(Generator):
         max_tokens: int = 1024,
         stop_sequences: list = ["\n", "\\n", "</s>"],
         seed: int = 42,
-        run_async: bool = True,
         batch_size: int = 16,
         trust_remote_code: bool = True,
         temperature: float = 0.0,
@@ -36,7 +35,6 @@ class HF(Generator):
         self.temperature = temperature
         self.seed = seed
         self.model_dir = kwargs.get("model_dir")
-        self.run_async = run_async
         self.batch_size = batch_size
         self.trust_remote_code = trust_remote_code
         self.strip_output = strip_output
@@ -121,13 +119,16 @@ class HF(Generator):
             top_p=self.top_p,
             top_k=self.top_k,
         )
+        # With left padding, every row of the batch has the padded length, so the generated tokens
+        # start at the same position in all of them. (Counting each row's non-zero token ids, as
+        # before, included the end of the prompt in the output when the pad token id is 0, e.g.
+        # Gemma, or when the prompt contains token id 0.)
+        prompt_length = inputs["input_ids"].shape[1]
         generations = []
-        for i, output in enumerate(model_output):
-            # Get the length of the original input for this example
-            input_length = len(inputs["input_ids"][i].nonzero())
+        for output in model_output:
             # Decode only the newly generated tokens
             generated_text = self.tokenizer.decode(
-                output[input_length:],
+                output[prompt_length:],
                 skip_special_tokens=True,
                 clean_up_tokenization_spaces=True
             )
