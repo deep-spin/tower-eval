@@ -299,6 +299,27 @@ def file_sha256(path: PathInput) -> str:
     return sha256.hexdigest()
 
 
+SECRET_KEYS = re.compile(
+    r"(^|_)(api_?key|access_key|private_key|(hf|auth|ad|access|session|bearer)_token)|secret|password|credential"
+    r"|^authorization$|^token$"
+)
+
+
+def hide_secrets(config):
+    """
+    Issue: the config is saved in the metadata files, including API keys and other credentials it may contain.
+    Solution: save a copy with their values replaced. It looks into nested dictionaries and lists.
+    """
+    if isinstance(config, dict):
+        return {
+            k: "<hidden>" if SECRET_KEYS.search(str(k).lower().replace("-", "_")) else hide_secrets(v)
+            for k, v in config.items()
+        }
+    if isinstance(config, list):
+        return [hide_secrets(v) for v in config]
+    return config
+
+
 # Model arguments that don't change what the model generates. They are left out of the generation setup, so
 # changing them (e.g. a smaller batch size on another GPU) doesn't prevent resuming or reusing a generation.
 # The api_key is also left out, so that it isn't printed when the setups are compared.
@@ -329,7 +350,7 @@ def get_generation_setup(model_args: dict, input_file: PathInput) -> dict:
     Stored in the metadata of the generation, to check that resuming or reusing it uses the same setup.
     """
     setup = {
-        "model_arguments": _remove_setup_independent_args(model_args),
+        "model_arguments": hide_secrets(_remove_setup_independent_args(model_args)),
         "instructions_sha256": file_sha256(input_file),
     }
     # This setup is compared with the one read from metadata.json. Saving to JSON changes some values (e.g. the key
@@ -622,35 +643,6 @@ def get_langs(lp):
         trg_lang = None
         return src_lang, trg_lang
     return None, None
-
-
-def add_average_generation_time(
-    input_file: str, metadata_file: str, language: str, mode: str = "lps"
-):
-    """
-    Given the generation file, the metadata file and the mode it calculates the time to generate the outputs.
-    Depending on the mode, it can be either the lines-per-second (lps) or words-per-second (wps)
-
-    Args:
-        input_file (str): The generation file
-        metadata_file (str): The metadata file that contains the generation_time which is a list
-        mode (str, optional): The mode for calculating the time. It can be either the lines-per-second (lps) or words-per-second (wps). Defaults to "lps".
-    """
-    lines = read_lines(input_file)
-    metadata = load_json_file(metadata_file)
-    generation_time = metadata.get("generation_time")
-    if generation_time:
-        total_time = sum(generation_time)
-        if mode == "lps":
-            average_time = len(lines) / total_time
-        # TODO: Add the support of wps mode
-    else:
-        logger.error(
-            f"The generation_time information doesn't exist in the {metadata_file}. We are going to set the average generation time to -1."
-        )
-        average_time = -1
-    metadata[f"generation_time_average ({mode})"] = average_time
-    save_to_json(metadata_file, metadata)
 
 
 def parse_dict_arg(arg):

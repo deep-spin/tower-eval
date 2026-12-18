@@ -155,6 +155,13 @@ class LiteLLM(Generator):
             raise ValueError(f"Invalid response from LiteLLM: {response}")
         choice = response.choices[0]
         content = choice.message.content or ""
+        # The output tokens include the reasoning tokens, if the model has them
+        usage = getattr(response, "usage", None)
+        self.record_line_usage(
+            input_tokens=getattr(usage, "prompt_tokens", None),
+            output_tokens=getattr(usage, "completion_tokens", None),
+            truncated=choice.finish_reason == "length",
+        )
         if not content.strip():
             logger.warning(
                 f"Empty output (finish_reason: {choice.finish_reason}). If it is 'length', the "

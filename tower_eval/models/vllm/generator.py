@@ -61,8 +61,17 @@ class VLLM(Generator):
         model_output = self.model.generate(
             input_lines, self.sampling_params, use_tqdm=True
         )
+        for output in model_output:
+            self.record_line_usage(
+                input_tokens=len(output.prompt_token_ids),
+                output_tokens=len(output.outputs[0].token_ids),
+                truncated=output.outputs[0].finish_reason == "length",
+            )
         generations = [output.outputs[0].text for output in model_output]
         return generations
+
+    def gpu_indices(self) -> List[int]:
+        return list(range(self.n_gpus))
 
     def has_chat_template(self) -> bool:
         return getattr(self.tokenizer, "chat_template", None) is not None

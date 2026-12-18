@@ -1,4 +1,5 @@
 import sys
+import time
 from pathlib import Path
 
 from jsonargparse import CLI
@@ -6,7 +7,6 @@ from loguru import logger
 from tower_eval.models import available_models
 from tower_eval.utils import (
     SETUP_CHANGED_HINT,
-    add_average_generation_time,
     check_existing_generation,
     get_generation_setup,
     get_langs,
@@ -36,6 +36,13 @@ def get_generation_paths(configs: dict, model: dict, task_name: str, subtask: st
     input_file = Path(configs.get("gen_data_dir")) / task_name / subtask / "instructions.txt"
     output_path = Path(configs.get("gen_output_dir")) / task_name / subtask / model["type"] / model["name"]
     return input_file, output_path / "generation.txt", output_path / "metadata.json"
+
+
+def load_model(model_class: type, model_args: dict):
+    start_time = time.perf_counter()
+    model = model_class(**model_args)
+    model.model_load_time = round(time.perf_counter() - start_time, 2)
+    return model
 
 
 def find_setup_mismatches(configs: dict, model: dict) -> dict[str, str]:
@@ -73,14 +80,13 @@ def generate(
         format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {message}",
     )
     overwrite_generations = configs.get("overwrite_generations", False)
-    average_time_metric = configs.get("average_time_metric", "lps")
     tasks = configs.get("tasks")
     model_config = configs.get("models")[i]
     model_name = model_config.get("name")
     model_type = model_config.get("type")
     model_args = model_config.get("arguments")
     model_args = {} if not model_args else model_args
-    model = available_models[model_type](**(model_args))
+    model = load_model(available_models[model_type], model_args)
     for task in tasks:
         task_name = task.get("name")
         subtasks = task.get("subtasks")
@@ -105,9 +111,6 @@ def generate(
                 metadata_file=metadata_file,
                 overwrite_generations=overwrite_generations,
                 generation_setup=get_generation_setup(model_args, input_file),
-            )
-            add_average_generation_time(
-                output_file, metadata_file, language=tgt_lang, mode=average_time_metric
             )
 
 
@@ -141,7 +144,7 @@ def simple_generate(
             runs.append((input_path, output_path, metadata_path))
     # Don't load the model if there is nothing to run
     if runs:
-        model = available_models[model_type](**(model_args))
+        model = load_model(available_models[model_type], model_args)
     metadata = {
         "model_type": model_type,
         "model_args": model_args,

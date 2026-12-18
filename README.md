@@ -153,17 +153,18 @@ Currently available model types are:
 `vllm`, `hf`, `seq2seq`, `litellm` (API-based models, e.g. OpenAI, Anthropic and Gemini), and `deepl`, and respective arguments (check [Models section](#ModelsSection)).
 
 
-In order to have a better idea about the generation speed, we keep track of the inference time and report it in an additional json file (i.e. `metadata.json`)  that lives next to the `generation.txt` output file.
+The `metadata.json` file next to `generation.txt` stores the config (without API keys and other credentials) and, in `generation_stats`, the statistics of the generation:
+- `total_time_seconds`: the time spent generating. It doesn't include loading the model (see `model_load_time_seconds`). For `litellm` and `deepl`, it includes the network time and the waits between retries.
+- `lines`, `input_tokens`, `output_tokens`: what was processed in that time. The output tokens of reasoning models include the reasoning.
+- `lines_per_second`, `output_tokens_per_second`, `average_output_tokens_per_line`. Models have different tokenizers, so use `lines_per_second` on the same data to compare the speed of different models.
+- `truncated_lines`: outputs cut because they reached `max_tokens`.
+- `empty_lines`: empty outputs.
+- `last_updated`: when the last batch finished (UTC).
+- `hardware`: type and number of the GPUs used, and their driver.
+- `versions`: versions of Python, tower-eval (and its git commit), and the packages that run the model, e.g. `torch`, `cuda`, `transformers` and `vllm`.
+- `batches`: the same counts for each batch; everything above is computed from them.
 
-This information is stored in the following two additional fields:
-- `generation_time`: stores the list of inference times per line, or batch if you are running the inference in the batch mode.
-- `generation_time_average`: stores the average number of lines (or words or characters) generated per second.
-
-Currently we only support `lps` (i.e. `lines per second`), but in future we are going to add the possibility of reporting `wps`(i.e. `words per second`) and `cps` (i.e. `characters per second`).
-
-The averaging solution (`lps`, `wps`, or `cps`) can be configured by the `average_time_metric` variable in the config file. The defauls value for it is `lps`.
-
-***NOTE:*** The inference time is measured in seconds.
+Values that are not known are `null`, e.g. the tokens for `deepl`.
 
 You can find a sample config file of the generate task in `configs/examples/generate.yaml`.
 

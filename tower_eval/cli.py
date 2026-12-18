@@ -30,6 +30,7 @@ from tower_eval.utils import (
     file_sha256,
     get_eval_args_given_task,
     handle_subprocess,
+    hide_secrets,
     load_json_file,
     parse_dict_arg,
     parse_yaml_config,
@@ -45,7 +46,7 @@ def run_evaluations(configs: dict, available_metrics: dict = available_metrics) 
         colorize=True,
         format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {message}",
     )
-    config_to_save = deepcopy(configs)
+    config_to_save = hide_secrets(deepcopy(configs))
     eval_output_dir = Path(configs.get("eval_output_dir", None))
     gen_output_dir = Path(configs.get("gen_output_dir", None))
     eval_data_dir = Path(configs.get("eval_data_dir"))

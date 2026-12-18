@@ -9,6 +9,7 @@ from transformers import (
     StopStringCriteria,
 )
 from typing import List
+from tower_eval.models.generation_stats import count_generated_tokens, get_eos_token_ids, get_hf_gpu_indices
 from tower_eval.models.inference_handler import Generator
 logger.add(
         sys.stderr,
@@ -125,7 +126,16 @@ class HF(Generator):
         # Gemma, or when the prompt contains token id 0.)
         prompt_length = inputs["input_ids"].shape[1]
         generations = []
-        for output in model_output:
+        input_lengths = inputs["attention_mask"].sum(dim=1).tolist()
+        eos_token_ids = get_eos_token_ids(self.model)
+        for input_length, output in zip(input_lengths, model_output):
+            token_ids = output[prompt_length:].tolist()
+            n_tokens = count_generated_tokens(token_ids, self.tokenizer.pad_token_id, eos_token_ids)
+            self.record_line_usage(
+                input_tokens=input_length,
+                output_tokens=n_tokens,
+                truncated=n_tokens >= self.max_tokens and token_ids[n_tokens - 1] not in eos_token_ids,
+            )
             # Decode only the newly generated tokens
             generated_text = self.tokenizer.decode(
                 output[prompt_length:],
@@ -136,6 +146,9 @@ class HF(Generator):
                 generated_text = generated_text.strip()
             generations.append(generated_text)
         return generations
+
+    def gpu_indices(self) -> List[int]:
+        return get_hf_gpu_indices(self.model)
 
     def has_chat_template(self) -> bool:
         return getattr(self.tokenizer, "chat_template", None) is not None
