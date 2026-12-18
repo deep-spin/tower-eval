@@ -13,6 +13,24 @@ from tower_eval.utils import (
     make_dir_if_not_exists,
     parse_yaml_config,
 )
+
+LOCAL_MODEL_TYPES = {"vllm", "hf", "seq2seq"}
+
+
+def check_batch_size(model_type: str, model_args: dict) -> str:
+    """Returns what is wrong with the batch_size of a local model, or an empty string if it is valid or not set."""
+    # Issue: an invalid batch_size (e.g. "auto", or a number in quotes) only crashed after loading the model, with an
+    # error that didn't mention batch_size.
+    # Solution: check it before loading any model.
+    if model_type not in LOCAL_MODEL_TYPES or "batch_size" not in model_args:
+        return ""
+    batch_size = model_args["batch_size"]
+    # type() and not isinstance(), because True and False are also integers for isinstance()
+    if type(batch_size) is int and (batch_size > 0 or batch_size == -1):
+        return ""
+    return f"batch_size must be a positive integer or -1 (all the lines at once), but it is {batch_size!r}."
+
+
 def get_generation_paths(configs: dict, model: dict, task_name: str, subtask: str) -> tuple[Path, Path, Path]:
     """Paths of the instructions, of the generations and of their metadata."""
     input_file = Path(configs.get("gen_data_dir")) / task_name / subtask / "instructions.txt"
@@ -104,6 +122,10 @@ def simple_generate(
 ):
     model_path_key = "model_dir" if model_type == "vllm" else "model"
     model_args[model_path_key] = model_path
+    invalid_batch_size = check_batch_size(model_type, model_args)
+    if invalid_batch_size:
+        logger.error(invalid_batch_size)
+        sys.exit(1)
     # The output files can be in the same folder, so each of them gets its own metadata file.
     runs, mismatches = [], []
     for input_path, output_path in zip(input_paths, output_paths):

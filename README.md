@@ -275,7 +275,7 @@ In your config file you need to define the following parameteres:
   - `use_chat_template`: **[vllm and hf only]** whether to apply the chat template of the model to the instructions. If it is not set, the model has a chat template, and the instructions don't already include it, the generation stops with an error. Set it to `True` to apply the template, or to `False` to send the instructions as they are (e.g., for base models).
   - `do_sample`: **[vllm only]** whether to not perform greedy decoding; false by default. If set to True, temperature is set to 1.0 (can be customized). 
   - `seed`: **[vllm only]** random seed for sampling.
-  - `batch_size`: **[vllm and litellm only]** for `vllm`, the batch size; set to -1 to let vllm handle generations most efficiently. For `litellm`, the number of requests sent concurrently (default: 1); keep the rate limits of your provider in mind.
+  - `batch_size`: **[all except deepl]** for the local models, the batch size: a positive integer, or -1 to send all the lines at once, which lets `vllm` handle generations most efficiently. For `litellm`, the number of requests sent concurrently (default: 1); keep the rate limits of your provider in mind.
   - `quantization` **[vllm only]** whether to quantize the model. See vllm docs for more information.
   - `vllm_sampling_params`: **[vllm only]** vllm sampling kwargs; see vllm docs for all the arguments you can pass.
 

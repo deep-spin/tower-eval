@@ -21,7 +21,7 @@ from loguru import logger
 
 from tower_eval.metrics import available_metrics
 from tower_eval.models import available_models
-from tower_eval.tasks.generate import find_setup_mismatches, generate, simple_generate
+from tower_eval.tasks.generate import check_batch_size, find_setup_mismatches, generate, simple_generate
 from tower_eval.tasks.index import index_data
 from tower_eval.tasks.prepare import prepare_data
 from tower_eval.utils import (
@@ -274,6 +274,15 @@ def run_generations(
         format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {message}",
     )
     models = configs.get("models")
+    # Check all the models first, so that a mistake in the last one is not found after running the others.
+    invalid_models = [
+        f"{model['name']}: {problem}"
+        for model in models
+        if (problem := check_batch_size(model["type"], model.get("arguments") or {}))
+    ]
+    if invalid_models:
+        logger.error("Nothing was run, because the config is not valid:\n" + "\n".join(invalid_models))
+        sys.exit(1)
     # generate() reads the config file again, so it needs the value that can come from the command line.
     overwrite_generations = configs.get("overwrite_generations", False)
     # What failed and why; reported at the end of the run
