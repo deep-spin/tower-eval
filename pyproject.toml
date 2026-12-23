@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "tower-eval"
-version = "0.1.0"
+version = "2.0.0"
 description = "LLM generation and evaluation repository for MT and related tasks (e.g., APE, NER, GEC)."
 authors = [
     "Amin Farajian <amin@unbabel.com>",
