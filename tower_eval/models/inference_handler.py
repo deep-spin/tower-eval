@@ -6,8 +6,17 @@ from typing import List, Tuple
 from loguru import logger
 from tqdm import tqdm
 
+from tower_eval.models.generation_stats import (
+    get_batch_stats,
+    get_hardware,
+    get_versions,
+    keep_batches_of_existing_lines,
+    summarize,
+)
 from tower_eval.utils import (
-    get_num_processed_lines,
+    SETUP_CHANGED_HINT,
+    describe_setup_changes,
+    hide_secrets,
     load_json_file,
     log_response,
     read_lines,
@@ -25,6 +34,10 @@ class Generator(ABC):
         # None means that it is not set in the config; see check_chat_template_usage
         self.use_chat_template = kwargs.get("use_chat_template", None)
         self.system_prompt = kwargs.get("system_prompt", None)
+        # Token counts of the lines of the current batch; see record_line_usage
+        self.line_usage = []
+        # Set by whoever loads the model
+        self.model_load_time = None
 
     def generate(self, prompt: str, **kwargs):
         """
@@ -41,6 +54,19 @@ class Generator(ABC):
         """ """
         return [self._generate(b) for b in batch]
 
+    def record_line_usage(self, input_tokens: int | None, output_tokens: int | None, truncated: bool | None) -> None:
+        """
+        To be called by the generators once per line, for the statistics in the metadata. None means unknown.
+        truncated: whether the model stopped because it reached max_tokens.
+        """
+        self.line_usage.append(
+            {"input_tokens": input_tokens, "output_tokens": output_tokens, "truncated": truncated}
+        )
+
+    def gpu_indices(self) -> List[int]:
+        """GPUs used by the model, counted among the visible ones. Empty for the API-based models."""
+        return []
+
     @staticmethod
     @abstractmethod
     def model_name() -> None:
@@ -54,29 +80,68 @@ class Generator(ABC):
         metadata: dict,
         metadata_file: str,
         overwrite_generations: bool = False,
+        generation_setup: dict = None,
     ) -> Tuple[List[str], List[str], dict, int, int]:
         """ """
         total_lines = len(input_lines)
         if os.path.exists(output_file) and not overwrite_generations:
             processed_lines = read_lines(output_file, unescape_newline=True)
-            num_processed_lines = get_num_processed_lines(output_file)
+            num_processed_lines = len(processed_lines)
         else:
             processed_lines = []
             num_processed_lines = 0
-        # We assume that if the metadata file exists it already contains the information of the generation times.
-        # If it doesn't exist, then the metadata will be the config of the task and we will add the generation_time field to it
-        if os.path.exists(metadata_file) and not overwrite_generations:
-            metadata = load_json_file(metadata_file)
+        # Issue: the metadata was also kept when the generation started from scratch (e.g. generation.txt was deleted),
+        # so the times of the deleted lines were added to the new ones.
+        # Solution: only keep it if there are lines to resume from or to reuse.
+        if os.path.exists(metadata_file) and num_processed_lines > 0:
+            metadata = hide_secrets(load_json_file(metadata_file))
         else:
-            metadata["generation_time"] = []
+            # hide_secrets also makes a copy, which is needed here: generate() passes the same config dictionary for
+            # every subtask, so what we add (e.g. the generation setup) would end up in the metadata of the next ones.
+            metadata = hide_secrets(metadata)
+        if generation_setup is not None:
+            if num_processed_lines == 0:
+                metadata["generation_setup"] = generation_setup
+            else:
+                # Raises an error if the existing lines were generated with a different setup. If their setup is
+                # unknown (older versions), it only warns, and the metadata isn't given a setup it may not match.
+                self.check_generation_setup(metadata.get("generation_setup"), generation_setup, output_file)
 
         assert (
             num_processed_lines <= total_lines
         ), f"MORE PROCESSED LINES ({num_processed_lines}) THAN INPUT LINES ({total_lines})!"
+        # Logged after the checks above, so that it is only shown if the existing lines are really used.
+        if 0 < num_processed_lines < total_lines:
+            logger.warning(
+                f"{num_processed_lines} of {total_lines} lines are already generated. Resuming with the remaining ones."
+            )
+        elif num_processed_lines > 0:
+            logger.info(f"All the {total_lines} lines are already generated. Reusing them.")
         # Skip the lines already processed
         input_lines = input_lines[num_processed_lines:]
 
         return input_lines, processed_lines, metadata, num_processed_lines, total_lines
+
+    @staticmethod
+    def check_generation_setup(previous_setup: dict, current_setup: dict, output_file: str) -> None:
+        """
+        Issue: existing generations used to be resumed or reused without checking how they were made. After changing
+        the instructions or the model arguments, an interrupted generation was completed with the new setup (mixing
+        outputs of both), and a complete one was reused as it was, while its metadata kept describing the old setup.
+        Solution: the setup (model arguments that change the outputs, and hash of the instructions) is stored
+        in the metadata of the generation, and it can't be resumed or reused with a different setup.
+        Such generations are normally found and skipped before loading the model (see check_existing_generation);
+        the error here makes sure that they are never mixed, whatever calls the generator.
+        """
+        if previous_setup is None:
+            logger.warning(
+                f"{output_file} has no record of the setup it was generated with (generated by an older version), "
+                "so it can't be checked that it matches the current setup. Resuming/reusing it as it is."
+            )
+            return
+        setup_changes = describe_setup_changes(previous_setup, current_setup, output_file)
+        if setup_changes:
+            raise ValueError(f"{setup_changes}\n{SETUP_CHANGED_HINT}")
 
     def apply_chat_template(self, input_line: str) -> str:
         return input_line
@@ -144,6 +209,22 @@ class Generator(ABC):
         metadata_file: str,
     ):
         input_lines = self.preprocess_lines(input_lines)
+        if len(input_lines) == 0:
+            return
+        previous_stats = metadata.get("generation_stats", {})
+        batches = keep_batches_of_existing_lines(
+            previous_stats.get("batches", []), num_processed_lines, output_file
+        )
+        run_info = {
+            "model_load_time_seconds": self.model_load_time,
+            "hardware": get_hardware(self.gpu_indices()),
+            "versions": get_versions(self.model_name()),
+        }
+        if batches and any(previous_stats.get(key) != run_info[key] for key in ("hardware", "versions")):
+            logger.warning(
+                "The existing lines were generated with different hardware or package versions. The speed in the "
+                "metadata will be the average of both, while the hardware and versions will be the current ones."
+            )
         inference_batch_size = self.batch_size
         # for vllm, handle the case where input lines is finished
         if self.batch_size == -1:
@@ -151,10 +232,12 @@ class Generator(ABC):
         with tqdm(initial=num_processed_lines, total=total_lines) as pbar:
             for batch_id in range(0, len(input_lines), inference_batch_size):
                 batch = input_lines[batch_id : batch_id + inference_batch_size]
-                start_time = time.time()
+                self.line_usage = []
+                start_time = time.perf_counter()
                 responses = self._batch_generate(batch)
-                end_time = time.time()
-                metadata["generation_time"].append(end_time - start_time)
+                seconds = time.perf_counter() - start_time
+                batches.append(get_batch_stats(responses, seconds, self.line_usage))
+                metadata["generation_stats"] = summarize(batches, run_info)
 
                 for response_id, response in enumerate(responses):
                     processed_lines.append(response.strip())
@@ -166,7 +249,13 @@ class Generator(ABC):
                 pbar.update(len(batch))
 
     def generation_with_resume(
-        self, output_file: str, input_file: str, metadata: dict, metadata_file: str, overwrite_generations: bool = False
+        self,
+        output_file: str,
+        input_file: str,
+        metadata: dict,
+        metadata_file: str,
+        overwrite_generations: bool = False,
+        generation_setup: dict = None,
     ):
         """
         Writes generated output to file, resuming from last line generated.
@@ -175,7 +264,9 @@ class Generator(ABC):
         input_lines = read_lines(input_file, unescape_newline=True)
         # update input lines, given the already processed lines; store this information
         input_lines, processed_lines, metadata, num_processed_lines, total_lines = (
-            self.assess_progress(input_lines, output_file, metadata, metadata_file, overwrite_generations)
+            self.assess_progress(
+                input_lines, output_file, metadata, metadata_file, overwrite_generations, generation_setup
+            )
         )
         # perform the generation to a file
         self.generate_to_file(

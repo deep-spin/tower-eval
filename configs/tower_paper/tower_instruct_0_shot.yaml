@@ -121,7 +121,6 @@ models:
       model_dir: Unbabel/TowerInstruct-7B-v0.2
       n_gpus: 1
       max_tokens: 1024
-      run_async: True
       batch_size: -1
       strip: False
   - name: TowerInstruct-13B-v0.2
@@ -130,6 +129,5 @@ models:
       model_dir: Unbabel/TowerInstruct-7B-v0.2
       n_gpus: 1
       max_tokens: 1024
-      run_async: True
       batch_size: -1
       strip: False
