@@ -30,6 +30,7 @@ google-auth = "^2.63.6"  # used by litellm for vertex_ai models, but not declare
 vllm = "^0.35.0"
 deepl = "^2.1.0"
 litellm = "^1.113.5"
+cohere-melody = "^0.15.3"  # parses the outputs of Cohere models
 datasets = "^5.2.0"
 accelerate = "^1.16.0"
 torch = ">=2.14.0"

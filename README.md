@@ -279,6 +279,7 @@ In your config file you need to define the following parameteres:
   - `batch_size`: **[all except deepl]** for the local models, the batch size: a positive integer, or -1 to send all the lines at once, which lets `vllm` handle generations most efficiently. For `litellm`, the number of requests sent concurrently (default: 1); keep the rate limits of your provider in mind.
   - `quantization` **[vllm only]** whether to quantize the model. See vllm docs for more information.
   - `vllm_sampling_params`: **[vllm only]** vllm sampling kwargs; see vllm docs for all the arguments you can pass.
+  - `output_parser`: **[vllm only]** extracts the answer from outputs wrapped in structural markers, such as `<|START_TEXT|>...<|END_TEXT|>`. Currently only `cohere_command4`: the Command 4 output format of Cohere, used by Command A Plus and North Small Translate (`CohereLabs/North-Small-Translate-1.0`). It uses Cohere's [melody](https://pypi.org/project/cohere-melody/) parser, which vllm also uses. Older Cohere models, such as Aya Expanse and Command R7B, don't need it.
 
 #### LiteLLM models
 The `litellm` models accept the following arguments, besides `max_tokens` (default: 1024), `stop_sequences`, `system_prompt` and `batch_size`:

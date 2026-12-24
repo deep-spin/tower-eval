@@ -3,6 +3,7 @@ from typing import List
 from vllm import LLM, SamplingParams
 
 from tower_eval.models.inference_handler import Generator
+from tower_eval.models.output_parsers import check_output_parser, parse_output
 
 
 class VLLM(Generator):
@@ -21,9 +22,13 @@ class VLLM(Generator):
         temperature: float = 0.0,  # greedy by default
         vllm_sampling_params: dict = {},  # see vllm SamplingParams and pass desired kwargs
         vllm_engine_args: dict = {},  # see vllm LLM and pass desired kwargs
+        output_parser: str = None,  # extracts the answer from the outputs, e.g. "cohere_command4"
         **kwargs
     ) -> None:
         super().__init__(**kwargs)
+        # Checked before loading the model, which can take long.
+        check_output_parser(output_parser)
+        self.output_parser = output_parser
         self.max_tokens = max_tokens  # actually max new tokens
         if len(stop_sequences) == 0:
             self.stop_sequences = None
@@ -68,6 +73,8 @@ class VLLM(Generator):
                 truncated=output.outputs[0].finish_reason == "length",
             )
         generations = [output.outputs[0].text for output in model_output]
+        if self.output_parser is not None:
+            generations = [parse_output(self.output_parser, generation) for generation in generations]
         return generations
 
     def gpu_indices(self) -> List[int]:

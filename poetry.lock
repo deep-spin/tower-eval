@@ -1109,6 +1109,101 @@ files = [
 ]
 
 [[package]]
+name = "cohere-melody"
+version = "0.15.3"
+description = "Templating rendering and generation parsing for Cohere models"
+optional = false
+python-versions = ">=3.10"
+groups = ["main"]
+files = [
+    {file = "cohere_melody-0.15.3-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:a03a6f6b32cbca5ac76c051c44f12aec7feb58b55b2ffa543fe652e3ac734d09"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:b9528a6089212e7c2ff0b263357793a1b5bc1d69aaede38816840f9a5f3de8ef"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:642baa116b20a5f0b0bc0b6ab1dfefffd5fbadec196d04a324aeb05e92be7cfd"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:0523c5d9c04fc3830b6fb9dac20f25ee2bd73f0f625817cea39ff8d903ac3e5c"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:e925bdb68a1285c7d3279b2004c7bf674d6bd76035c37970d2e1471e08a548c4"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:34ec85f2e8422fb64717d339d2a53fdfe0a7d56a6b9e8e7d479ee01bab8f6b6f"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-musllinux_1_2_aarch64.whl", hash = "sha256:d58a5703c0d0d9f8a06ca9b4f73ef195e368af7f758d6961ea9900ab5a1a7482"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-musllinux_1_2_armv7l.whl", hash = "sha256:77123d909cc0f1124d5aa06821cc43f151de6ac4d1347dfd4c54681efeef084c"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-musllinux_1_2_i686.whl", hash = "sha256:9204943a894a36465624686c1257e919288ae498ffe7d749e26cf3f4e95888e9"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-musllinux_1_2_x86_64.whl", hash = "sha256:017c58535620399a1f7f68141a1ad5276eeb328dcae179cea8650ba090defb83"},
+    {file = "cohere_melody-0.15.3-cp310-cp310-win_amd64.whl", hash = "sha256:42a5d942dec1881e03083a9febb57d7955f8ae3a88eda35fcabbd145fba107bb"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:f64a5f9601b0a669ce91ff161426abf37e780f3996deb0a4f6a6cfe45dcfc245"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:8dab296e3fa34a8656822b664d0cc0741831257dae871a4cd4d480a6110b3ff7"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:2cb64d84f5cddf0e07f0c51c750653fbd284af04277b0492e0848fbfd06859b0"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:dbeb81f399d6f1cc539bec294264b5ccf8aed028d416dc2db226fb68a93f2819"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:51b81b8f987fe9caf533fc869dcb63a18f6abd788d640df4293c891ee43a5013"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:6040c296bb416cc51f94047fe3a4ebe04e8177858a839b49f93eb64befabd0e3"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:ec230a7adf5ce7adc199429ccde1f9eebbdf276223a32f19e21971ee1eb192d0"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:d6307da60c636d67df4bc23861ca870436304075122e2f1be176bd5eb5fcf052"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:915814b8548c884b0483919966c42a85a6732c28c3f2a4f4708042d9f066ce63"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-musllinux_1_2_armv7l.whl", hash = "sha256:b09dae336bfc9f9aea9b90dfcfe8e6748e7004d127bac6c53bf58684bc7c57d3"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-musllinux_1_2_i686.whl", hash = "sha256:301bfb39a4d5c14e03f1b178f508d7b7e10d04682f68837cc7080067b8c3ef0d"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:05b93543d24177f61942777f438fda31ac9ea71ae17523d1bf0fdcd8503cff0f"},
+    {file = "cohere_melody-0.15.3-cp311-cp311-win_amd64.whl", hash = "sha256:a20b9c24f46256f33630b2b192052594c03b6c8a9f60b0712770d809ddeb8ca6"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-macosx_10_12_x86_64.whl", hash = "sha256:3cfe22fa060d72612d9290b3bdcb6cc843e2d13707898854dc850a8cb47384b2"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:d0ac26aeb453a6aaccb691b38b2599c1b27828a68227b11ad8acd21b7e1192e4"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:4ddac4bf1cbae8250136ede5016e8d313722346702745a86a31e72c4d2eaea2e"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:027ce714276d68a2219ebc7cd12bc29552bf50a3df190b5a0b8c7b2cf1f42945"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:7b49d4e230256df18ddec03b4b8ded0df820d2d3d3168e8d59bcac9366f8dd64"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:5bcad6fd90ba4041f24fbb8721b6c8c608ea01e3d1967c168f1e96bf34e0fd97"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:5cddedbcff8735e099e0ce14d7f21e857845450e2f51e0d13eb1523f6de43216"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:6be74648fd2fa46669378782b945736507614f38c4226cb1ae613f4400d1e719"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:738e13041d116854bccfa0f0a1890ba3ecbd3594736980236f0d2e27db64c455"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-musllinux_1_2_armv7l.whl", hash = "sha256:b40a9e3edeb9337e1072d4dd72d39c190e028c8a52eae6aa47e3977cb7c7d059"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-musllinux_1_2_i686.whl", hash = "sha256:4f91806a85ba241d2ececd38a8eaecc4c6187e6828867fd1db9dfc60cfe20f6f"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:3fe892c348ccc3be4960a526b93db8c06c25623857ac22a5edd4dc0de162360c"},
+    {file = "cohere_melody-0.15.3-cp312-cp312-win_amd64.whl", hash = "sha256:99824c5bbf14d1ea9aee69a96d6c7b08261cfc991b1c62bdb23f2fd0115f505d"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-macosx_10_12_x86_64.whl", hash = "sha256:16031a12264ddddf21774b733bc3bd5ea549eefd5f7285e8fd03737f3c9a25d0"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:f849f4edeaff9a39c4c9fd473f28f20c92ff8e1b3cb53c27ff75ac22300e03da"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:ec6cf1b737576e5ab836943aafa20a869895e4bee1003f334caaf7f109b08007"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:eaa978a79ebd9f09adba728c17849d4d184e0c2084ee8cc9d9f7cf37e82afb1c"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:81731761b069591088ad236f30db12b98bc721fc100a2a882eba764f09c5c875"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:c81dc7fa6a7a8c9df9601043ccab48a6bbf7d363670ffc575e51747f4cf7ded7"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:dc47a7ddb93a38deaef8c946771e63f820e77f11fcdc38822dad73bd3cf7f3b0"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:234460789c6eded2f58e8bbc2cdab5076627f233e247ad1de074e70b52397019"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:f0f2166f0b4091053db6b2254b922a1a17a50dcf14d793c655a27f007b1e31e5"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-musllinux_1_2_armv7l.whl", hash = "sha256:31aceb8a83829b61d1aa562d3ee06d3c6402c15f8518a60e2b11b9ab2a601d06"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-musllinux_1_2_i686.whl", hash = "sha256:02c1edbbe4f82580bc8c868236c7bb7126ad25c1876ce276a6da16a8b083499f"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:e90c4f0ccf77d116f5a49232d4150e947351d226fa7068dc298b4c79d7d981d2"},
+    {file = "cohere_melody-0.15.3-cp313-cp313-win_amd64.whl", hash = "sha256:295a8369c292448fe471153371ef5dbe6e7cadba0159d9237e496e9945d7bf90"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-macosx_10_12_x86_64.whl", hash = "sha256:dd33fe526adb5d02971bab04acf659f43916a30e828b0bb3e636863c34ab7a7a"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:bda092e60b51824eb03de00cf30db8a2d241d6df029658a0dc76945885c9fc9f"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:402d4d2c3f82b0d0d842acf04a6220a03c9b64fd2c62f6f5267cfd126f8bb649"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:47e57a335a88b76a1cbe9356d144320d3a1da2eb3bbd58f76b74f55f700e248c"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:9921b84cc8dbf0267c306eebe521ff3a83ef14f493c7984782a35e4dfd6d8f8b"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:5545e936c6aedff19eae6508ba9b4146d4872a5f4731fd9d7b761a95055f68f2"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:4f958abc38a054313b1b72488df3d901428ad02c802c788e45d5076a43424372"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:582a7bbfdebd4bd4826365e9708eb8d70fd2bab583a0ac279f62e6a3351e8477"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:abad17c32ca6da1304b13c3d6cefd2b66615fdedb8fd86c3d7cefd51a691c940"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-musllinux_1_2_armv7l.whl", hash = "sha256:05f2e7c117e4006883058c9be169018e67b2df9387cec217f8774c2beb51ea6b"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-musllinux_1_2_i686.whl", hash = "sha256:e4de578da07a5c3009bd8d4ec5c503407f683dbd5d483695910e7677e35c21f0"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:5c97fa5740266284c28dea7d47ff77b00f463a798778cd78a4f8bd8f218aeb2c"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-win32.whl", hash = "sha256:2ac3fafe3299b841372eff95d231e3e100c9fc5c83b4f98b7eb63b7330189166"},
+    {file = "cohere_melody-0.15.3-cp314-cp314-win_amd64.whl", hash = "sha256:c5d061b8d46a005695d93e6329fc01011d76f6078da7ce31712d4cd631a3f118"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:e1ce122bee135ce28e9cbc57dbedf84c395111a0079a9196929c137932f42669"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:8a6dd6b7fb47ee38f5afb1740b1e3904901c173b8b4001413afe22d6d2557554"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:218e1f0e8f0e048d0aedca8573a4576858c7d974bd27d9f207011feb134628bd"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:608654ef6c88da11767eb9d94c605c97de649bcac7544c94f1a3b4e82070bc73"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:14c21e2272d3173f8de3851b2a786851d403f27b9b523f5eae7b3b528a566331"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:1aed2c191d9d6dd908a9f5ae3af2b4d753b934c9c22c0f244b66746ac71c31d5"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:d01f723a853cd7135122c3953e3d0c4eb640955af8506f73d65a7b1facfe985a"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-musllinux_1_2_armv7l.whl", hash = "sha256:635b023b34e0624c02c08087f11d03991b855c5bedc4b3354541da522a40c1a8"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-musllinux_1_2_i686.whl", hash = "sha256:dc1db982a24cab718e6cd7244d35e2470dff405d44f8756becf4b235c7926ec8"},
+    {file = "cohere_melody-0.15.3-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:76ec2ff5f5a5aec4482d2936ad9c1f212ab45225ee80df7409cb56829da27fc2"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:6224ec27f17c6482bdcf6e009ca776e17eaf8c2ea10b2e81a2381473997a9288"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:0d9857e288a62fa1c3043cac9faba7b8d0023751fa2aa7c2fc8e7f2e354b6c91"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:8e0fa0ad7cf3d622c4c8faab74bbb4df99b84619236a105ad63cd194b0cda9ab"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:6b936071678ce3090c6d1e612e937dae860061e7f028da2c4e97e20a84686762"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:3669e7267af98ef5ea7f12f01f143ce9324a6c19de83f85115912ae9ca353465"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:a3fda7a952056deae45f03a8b53d3507c204a42be65692bce90e515ae656a13e"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-musllinux_1_2_aarch64.whl", hash = "sha256:470cf0633af21e5540ce83c96fa9247067c2b79ddc5a760ef270e2dbddf958a3"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-musllinux_1_2_armv7l.whl", hash = "sha256:06225a97ddfbfeac1ea0016060a086e0855964f93d54d9f78152a1fd3075e2f2"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-musllinux_1_2_i686.whl", hash = "sha256:57dc57ea3f90a23d5214349d51325ab0bb6d2fbbaef903e6106bff5941796531"},
+    {file = "cohere_melody-0.15.3-pp311-pypy311_pp73-musllinux_1_2_x86_64.whl", hash = "sha256:9a7f3fd2549fb4b323f374b1a1000ed652e3dd96adcd25e2b40bfc8d4f3796ee"},
+    {file = "cohere_melody-0.15.3.tar.gz", hash = "sha256:9cc13cca042243cbf76dbe7dc9345b0a7c6c25ad3a796caada0cdda56d425823"},
+]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 description = "Cross-platform colored terminal text."
@@ -11251,4 +11346,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.14"
-content-hash = "165710fc35260f8d2722e05cbc62225ac96377d1166f8566d7ab3b79199d22a5"
+content-hash = "d21f4bcfacb331fdba6af248cfc8aa851ebd62be11d195223d6c348827fd0ba6"
